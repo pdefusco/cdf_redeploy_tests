@@ -1,0 +1,303 @@
+"""
+edge: the cases round 1 did not reach, one small flow each.
+
+One deployment, cdfx-edge (EXTRA_SMALL x1). Each trial loads its own flow
+(its "load" variant) with STOP_AND_EMPTY_QUEUES, so whatever the trial
+before left behind is cleared, then redeploys the way it tests. As in
+every suite, a batch of N FlowFiles is generated once, at a cron minute,
+and every flow ends in held queues (connections into EXP Park, which is
+disabled), so the sum over the flow's queues is N for as long as nothing
+is lost or duplicated.
+
+    E1  back pressure. A queue limited to 100 FlowFiles fills, and the rest
+        of the batch waits upstream of it:
+          Source -[e1-staged]-> Mover -[e1-full, max 100]-> Broken (1 day) -[e1-held]-> Park
+        The fix makes Broken run, so the redeploy restarts it while the
+        queue is full.
+
+    E2  a push source under back pressure. A sender posts the batch over
+        HTTP, one FlowFile every SEND_SECONDS/N, to a receiver in the same
+        flow (in the same pod, on localhost):
+          Source -[e2-outbox]-> Sender ==HTTP==> Receiver -[e2-received, max 100]-> Park
+        With e2-received full the receiver should answer 503, which the
+        sender routes to e2-retry; refused connections go to e2-failure.
+        Every relationship of the sender that keeps a FlowFile is a held
+        queue, so outbox + received + retry + no-retry + failure is N.
+        The fix changes the receiver, so the redeploy restarts it mid-send.
+    E6  the same flow on its own port, without the 100 limit; the fix changes
+        the sender instead. A request in flight when the sender stops could
+        be received and also kept by the sender (counted twice) or lost.
+
+    E5  a stateful source. A writer puts each FlowFile in a file, and a
+        lister (ListFile) lists them back into the flow, remembering in its
+        state what it has listed:
+          Source -[e5-staged]-> Name -[e5-named]-> Writer (PutFile) ==files==>
+          Lister (ListFile) -[e5-listed]-> Count -[e5-held]-> Park
+        E5's fix replaces the lister with one under a new identifier (a new
+        processor to NiFi, with no state): if it lists every file again,
+        the total doubles. E5b's fix only renames it, keeping the identifier.
+
+    E4  a parameter change, with no new flow version: two lanes of N/2, each
+        held behind a stage that runs once a day; only "E4 Uses Tag" refers
+        to the parameter #{tag}. A stage that runs once a day moves one
+        FlowFile when the batch lands (W1's first live run: 999 staged, 1
+        held), and one more each time it is started, since a started
+        processor runs at once. So the held queues' counts before and after
+        the change show which stages it restarted (PROBES).
+
+    E3  a processor that will not stop: DebugFlow, holding its thread for
+        15 minutes per FlowFile and ignoring NiFi's interrupt. The fix
+        changes it, so the redeploy has to stop it.
+
+    E7  a race. The fix removes e7-moved, which is empty when the redeploy
+        is sent: the batch fires 30 s (E7b: 10 s) later and fills it while
+        CDF works on the swap.
+          Source -[e7-staged]-> Mover -[e7-moved]-> Broken (1 day) -[e7-held]-> Park
+
+    E9  two redeploys 5 s apart, without waiting for the first, on the plain
+        flow (the "load" variant):
+          EXP Source -[exp-staged]-> EXP Broken (1 day) -[exp-held]-> EXP Park
+        E9 sends two fixes that would both apply. E9b sends a fix NiFi must
+        refuse (it removes exp-staged, which holds the batch) and then one
+        that would apply: round 1 saw the swap after a refused one apply
+        the refused version.
+
+    E8  a scale-up during the redeploy: the deployment is asked for 3 nodes
+        and the swap sent 5 s later. The batch is made on the primary node
+        and its held queue is load balanced (round robin), so FlowFiles
+        spread to the new nodes; then the deployment goes back to 1 node,
+        and the count is read again.
+
+Each trial's record has the queue readings taken while CDF works
+(redeploy.during). Unverified, and shown by the first live run: the
+ListFile, PutFile and DebugFlow property keys, ListenHTTP answering 503
+under back pressure, /tmp being writable in the NiFi pod, and CDF
+accepting a second swap, or a swap during a scale, while it is busy.
+"""
+
+from cdfx import config
+from cdfx.builder.common import debug_flow, generator, invoke_http, sink, stage
+from cdfx.builder.lib import ProcessGroup, flow_definition, parameter_context
+from cdfx.lab import Trial, cron_at
+
+SUITE = "edge"
+NAME = f"{config.PREFIX}{SUITE}"
+
+ONLY = "ONLY_RESTART_AFFECTED_COMPONENTS"
+
+# The parameter context every variant carries, so that E4 can change a
+# value in place; CDF shows it as a parameter group of the same name.
+CONTEXT = "cdfx-edge"
+
+# E2, E6, E8: how long the whole batch takes to send (or drain), whatever
+# N is; the redeploy goes out a minute or two in.
+SEND_SECONDS = 10 * 60
+THRESHOLD = 100
+PAUSE = "15 mins"
+# E2 and E6 listen on different ports, so E6's receiver never waits for
+# E2's to let go of its port.
+PORTS = {"e2": 19876, "e6": 19877}
+FILES = "/tmp/cdfx-edge"
+
+# E4's probes: a held queue out of a once-a-day stage -> that stage.
+PROBES = {"e4-a-held": "E4 Uses Tag", "e4-b-held": "E4 Plain"}
+
+TRIALS = {
+    "E1": Trial("change", ONLY, "E1-fix",
+                "Back pressure: e1-full is at its limit of 100 and 900 wait upstream when its consumer restarts. "
+                "Is anything lost or duplicated?",
+                load="E1-load", until_empty="e1-staged"),
+    "E2": Trial("change", ONLY, "E2-fix",
+                "A push source under back pressure: the HTTP receiver restarts mid-send with its queue full. "
+                "Does the sender get 503s and keep the FlowFiles (Retry), or is data lost?",
+                load="E2-load", until_empty="e2-outbox"),
+    "E6": Trial("change", ONLY, "E6-fix",
+                "An HTTP sender restarts mid-send: is a request in flight received and also kept by the sender "
+                "(a duplicate), or lost?",
+                load="E6-load", until_empty="e6-outbox"),
+    "E5": Trial("change", ONLY, "E5-fix",
+                "A stateful lister (ListFile) replaced by one with a new identifier: does it list every file "
+                "again (2N)?",
+                load="E5-load"),
+    "E5b": Trial("change", ONLY, "E5-renamed",
+                 "The same lister renamed, identifier kept: does it keep its state (N)?",
+                 load="E5-load"),
+    "E4": Trial("parameters", None, None,
+                "A parameter value changed in place (update-flow-in-deployment): only the stage that uses it "
+                "restarted, or every stage?",
+                load="E4-load", parameters={CONTEXT: {"tag": "v2"}}),
+    "E3": Trial("change", ONLY, "E3-fix",
+                "A processor that will not stop (a 15-minute pause that ignores interrupts): does the swap wait, "
+                "time out, or fail, and is the FlowFile it holds kept?",
+                load="E3-load", until_empty="e3-staged"),
+    "E7": Trial("change", ONLY, "E7-fix",
+                "Race: the fix removes a connection that is empty when the swap is sent and filled 30 s later, "
+                "during the swap. Refused, or removed with the data in it?",
+                load="E7-load", race_seconds=30),
+    "E7b": Trial("change", ONLY, "E7-fix",
+                 "The same race with the batch 10 s after the swap is sent.",
+                 load="E7-load", race_seconds=10),
+    "E9": Trial("change", ONLY, "E9-fix",
+                "Two swaps 5 s apart, both valid: is the second queued, refused, or applied over the first? "
+                "Which version runs at the end?",
+                then="E9-fix-b"),
+    "E9b": Trial("change", ONLY, "E9-refused",
+                 "A swap NiFi refuses, then a valid one 5 s later: which version runs at the end? (Round 1: the "
+                 "swap after a refusal applied the refused version.)",
+                 then="E9-fix"),
+    "E8": Trial("scale", ONLY, "E8-fix",
+                "Scale 1 -> 3 nodes, swap 5 s later, then back to 1 node: are FlowFiles on the new nodes kept "
+                "through the swap and through the scale-down?",
+                load="E8-load", scale_to=3, until_empty="e8-staged"),
+}
+
+LOADS = ("load", "E1-load", "E2-load", "E6-load", "E5-load", "E4-load", "E3-load", "E7-load", "E8-load")
+FIXES = ("E1-fix", "E2-fix", "E6-fix", "E5-fix", "E5-renamed", "E3-fix", "E7-fix", "E8-fix",
+         "E9-fix", "E9-fix-b", "E9-refused")
+
+DEFAULT_N = 1000
+MAX_N = 9999
+
+
+def spread(n: int) -> str:
+    """A once-per-run stage's schedule that moves N FlowFiles in SEND_SECONDS."""
+
+    return f"{max(1, SEND_SECONDS * 1000 // n)} millis"
+
+
+def touch(processor: dict) -> None:
+    """A change with no effect on the data that makes the processor an affected component."""
+
+    processor["penaltyDuration"] = "31 sec"
+
+
+def back_pressure(pg: ProcessGroup, variant: str, fire: float, n: int) -> None:
+    generator(pg, "E1 Source", period=cron_at(fire), batch=n, strategy="CRON_DRIVEN")
+    stage(pg, "mover", "E1 Mover", period="0 sec")
+    stage(pg, "broken", "E1 Broken", period="0 sec" if variant == "E1-fix" else "1 day")
+    pg.connect("gen", "mover", ["success"], "e1-staged")
+    pg.connect("mover", "broken", ["success"], "e1-full", object_threshold=THRESHOLD)
+    pg.connect("broken", "park", ["success"], "e1-held")
+
+
+def push(pg: ProcessGroup, variant: str, fire: float, n: int) -> None:
+    lane = variant.split("-")[0].lower()
+    title = lane.upper()
+    port = PORTS[lane]
+
+    generator(pg, f"{title} Source", period=cron_at(fire), batch=n, strategy="CRON_DRIVEN")
+    sender = invoke_http(pg, "sender", f"{title} Sender", f"http://localhost:{port}/contentListener",
+                         connect_timeout="5 secs", period=spread(n), auto_terminate=("Original", "Response"))
+    receiver = pg.processor("receiver", f"{title} Receiver", "ListenHTTP",
+                            {"Listening Port": str(port), "Base Path": "contentListener"}, period="0 sec")
+
+    if variant == "E2-fix":
+        touch(receiver)
+
+    if variant == "E6-fix":
+        touch(sender)
+
+    pg.connect("gen", "sender", ["success"], f"{lane}-outbox")
+    pg.connect("sender", "park", ["Retry"], f"{lane}-retry")
+    pg.connect("sender", "park", ["No Retry"], f"{lane}-no-retry")
+    pg.connect("sender", "park", ["Failure"], f"{lane}-failure")
+    pg.connect("receiver", "park", ["success"], f"{lane}-received",
+               object_threshold=THRESHOLD if lane == "e2" else 10000)
+
+
+def listing(pg: ProcessGroup, variant: str, fire: float, n: int) -> None:
+    # A directory per batch, so a lister never meets an earlier trial's files.
+    directory = f"{FILES}/e5-{int(fire)}"
+    replaced = variant == "E5-fix"
+
+    generator(pg, "E5 Source", period=cron_at(fire), batch=n, strategy="CRON_DRIVEN")
+    name = stage(pg, "name", "E5 Name", period="0 sec")
+    name["properties"]["filename"] = "${uuid}"
+    pg.processor("writer", "E5 Writer", "PutFile", {
+        "Directory": directory,
+        "Conflict Resolution Strategy": "fail",
+        "Create Missing Directories": "true",
+    }, period="0 sec", auto_terminate=("success",))
+    pg.processor("lister-v2" if replaced else "lister",
+                 {"E5-fix": "E5 Lister v2", "E5-renamed": "E5 Lister (renamed)"}.get(variant, "E5 Lister"),
+                 "ListFile", {"Input Directory": directory, "Minimum File Age": "0 sec"}, period="10 sec")
+    stage(pg, "count", "E5 Count", period="0 sec")
+    pg.connect("gen", "name", ["success"], "e5-staged")
+    pg.connect("name", "writer", ["success"], "e5-named")
+    pg.connect("writer", "park", ["failure"], "e5-write-failed")
+    pg.connect("lister-v2" if replaced else "lister", "count", ["success"],
+               "e5-listed-v2" if replaced else "e5-listed")
+    pg.connect("count", "park", ["success"], "e5-held")
+
+
+def parameters(pg: ProcessGroup, variant: str, fire: float, n: int) -> None:
+    generator(pg, "E4 Source A", key="gen-a", period=cron_at(fire), batch=n // 2, strategy="CRON_DRIVEN")
+    generator(pg, "E4 Source B", key="gen-b", period=cron_at(fire), batch=n - n // 2, strategy="CRON_DRIVEN")
+    tagged = stage(pg, "tag", "E4 Uses Tag", period="1 day")
+    tagged["properties"]["cdfx.tag"] = "#{tag}"
+    stage(pg, "plain", "E4 Plain", period="1 day")
+    pg.connect("gen-a", "tag", ["success"], "e4-a-staged")
+    pg.connect("tag", "park", ["success"], "e4-a-held")
+    pg.connect("gen-b", "plain", ["success"], "e4-b-staged")
+    pg.connect("plain", "park", ["success"], "e4-b-held")
+
+
+def stuck(pg: ProcessGroup, variant: str, fire: float, n: int) -> None:
+    generator(pg, "E3 Source", period=cron_at(fire), batch=n, strategy="CRON_DRIVEN")
+    holder = debug_flow(pg, "stuck", "E3 Stuck", successes=1, failures=0, period="0 sec")
+    holder["properties"].update({
+        "OnTrigger Pause Time": "0 sec" if variant == "E3-fix" else PAUSE,
+        "Ignore Interrupts When Paused": "true",
+    })
+    pg.connect("gen", "stuck", ["success"], "e3-staged")
+    pg.connect("stuck", "park", ["success"], "e3-held")
+    pg.connect("stuck", "park", ["failure"], "e3-failed")
+
+
+def race(pg: ProcessGroup, variant: str, fire: float, n: int) -> None:
+    generator(pg, "E7 Source", period=cron_at(fire), batch=n, strategy="CRON_DRIVEN")
+    stage(pg, "mover", "E7 Mover", period="0 sec")
+    stage(pg, "broken", "E7 Broken", period="1 day")
+    pg.connect("gen", "mover", ["success"], "e7-staged")
+    pg.connect("mover", "broken", ["success"], "e7-moved-v2" if variant == "E7-fix" else "e7-moved")
+    pg.connect("broken", "park", ["success"], "e7-held")
+
+
+def scaling(pg: ProcessGroup, variant: str, fire: float, n: int) -> None:
+    generator(pg, "E8 Source", period=cron_at(fire), batch=n, strategy="CRON_DRIVEN", execution_node="PRIMARY")
+    stage(pg, "broken", "E8 Broken", period=spread(n) if variant == "E8-fix" else "1 day")
+    pg.connect("gen", "broken", ["success"], "e8-staged")
+    pg.connect("broken", "park", ["success"], "e8-held", load_balance="ROUND_ROBIN")
+
+
+def plain(pg: ProcessGroup, variant: str, fire: float, n: int) -> None:
+    generator(pg, "EXP Source", period=cron_at(fire), batch=n, strategy="CRON_DRIVEN")
+    broken = stage(pg, "broken", "EXP Broken", period="0 sec" if variant in ("E9-fix", "E9-fix-b") else "1 day")
+
+    if variant == "E9-fix-b":
+        touch(broken)
+
+    pg.connect("gen", "broken", ["success"], "exp-staged-v2" if variant == "E9-refused" else "exp-staged")
+    pg.connect("broken", "park", ["success"], "exp-held")
+
+
+LANES = {"E1": back_pressure, "E2": push, "E6": push, "E5": listing, "E4": parameters, "E3": stuck,
+         "E7": race, "E8": scaling, "E9": plain}
+
+
+def build(variant: str, fire: float, n: int) -> dict:
+    """The flow definition for `variant` (a load or a fix), batch at `fire`."""
+
+    if variant not in LOADS + FIXES:
+        raise ValueError(f"unknown variant {variant!r}")
+
+    root = ProcessGroup("exp-edge", NAME,
+                        comments="Edge-case redeploy tests. Built by suites/edge.py (cdf_redeploy_tests).")
+    # The same comment and context in every variant: a group change would
+    # put the whole group among the affected components.
+    pg = root.group("EXP", "EXP Edge", comments=f"{n} FlowFiles per batch, held in front of EXP Park.",
+                    parameter_context=CONTEXT)
+    sink(pg, "park", "EXP Park", scheduled_state="DISABLED")
+    LANES["E9" if variant == "load" else variant.split("-")[0]](pg, variant, fire, n)
+
+    return flow_definition(root, [parameter_context(CONTEXT, {"tag": "v1"}, "Edge tests: E4 changes tag in place.")])

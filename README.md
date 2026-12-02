@@ -125,7 +125,8 @@ nothing is read from the tenant.
 ```
 
 A trial takes 25–40 minutes. T9 terminates the deployment, so it must run last. Each suite has its own deployment
-(`cdfx-<suite>`), which stays up (and bills) until `teardown`. For W1 and W2, use `--suite wait_timeout`.
+(`cdfx-<suite>`), which stays up (and bills) until `teardown`. For W1 and W2, use `--suite wait_timeout`, and for
+the E tests, `--suite edge`.
 
 ## Safety
 

@@ -55,6 +55,7 @@ def test_every_trial_names_variants_its_suite_builds(suite):
     for spec in suite.TRIALS.values():
         assert spec.load in loads
         assert spec.fix is None or spec.fix in suite.FIXES
+        assert spec.then is None or spec.then in suite.FIXES
 
 
 def test_the_wait_goes_only_with_stop_and_process_data(dry_lab, capsys):

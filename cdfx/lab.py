@@ -38,6 +38,11 @@ STOP_WAIT_MINUTES = 5
 # a chart bucket is ~72 s over LAST_THIRTY_MINUTES.
 READ_EVERY_SECONDS = 60
 
+# Two swaps sent back to back (edge E9): how long the flow must hold a
+# steady state after the first outcome before the wait stops expecting
+# the second.
+SECOND_OUTCOME_GRACE = 5 * 60
+
 # The scopes update-deployment --kpis owns. It takes only these, and
 # update-flow-in-deployment --kpis only the others; each replaces its own
 # list. Their metadata comes from different commands too.
@@ -46,13 +51,19 @@ DEPLOYMENT_SCOPES = ("NIFI_FLOW", "SYSTEM")
 
 @dataclass(frozen=True)
 class Trial:
-    mechanism: str              # change | restart | recreate
-    strategy: str | None        # change-flow-version strategy, for "change"
+    mechanism: str              # change | restart | recreate | parameters | scale
+    strategy: str | None        # change-flow-version strategy, for "change" and "scale"
     fix: str | None             # the suite's variant to redeploy, if any
     question: str = ""          # what the trial answers, for TESTS.md
     wait_minutes: int | None = None   # STOP_AND_PROCESS_DATA only; STOP_WAIT_MINUTES if unset
     last: bool = False          # destroys the deployment, so it must run last
     load: str = "load"          # the suite's variant the batch is loaded into
+    race_seconds: int | None = None   # send the redeploy this long before the batch fires, not after it lands
+    then: str | None = None     # a second fix, swapped in gap_seconds after the first without waiting
+    gap_seconds: int = 5        # between the two swaps ("then"), or the scale and the swap ("scale")
+    parameters: dict | None = None    # "parameters": {group: {name: value}}; each run makes the values unique
+    scale_to: int | None = None # "scale": the node count asked for just before the swap
+    until_empty: str | None = None    # after the redeploy, read until this connection is empty too
 
 
 def log(message: str = "") -> None:
@@ -467,28 +478,10 @@ class Lab:
         CDF works ("during").
         """
 
-        facts = self.flow_facts()
-
-        if self.live and is_half_applied(facts):
-            raise SystemExit(f"the deployed flow is half-way through a version change ({facts.get('detailed_state')}). "
-                             "Retry or cancel it (retry-/cancel-change-flow-version-in-deployment, or the CDF UI) "
-                             "before the next trial.")
-
-        args = [
-            "change-flow-version-in-deployment",
-            "--service-crn", config.SERVICE_CRN or "<service-crn>",
-            "--deployment-crn", self.deployment,
-            "--deployed-flow-crn", self.deployed_flow,
-            "--flow-version-crn", flow_version,
-            "--strategy", strategy,
-        ]
-
-        if strategy == "STOP_AND_PROCESS_DATA":
-            # Only valid with this strategy: the CLI refuses it with the others.
-            args += ["--wait-for-flow-to-stop-in-minutes", wait_minutes or STOP_WAIT_MINUTES]
-
+        self._refuse_half_applied()
         started = self.now()
-        result = self.write("df", args, f"change the flow version ({strategy})")
+        result = self.write("df", self._change_args(flow_version, strategy, wait_minutes),
+                            f"change the flow version ({strategy})")
 
         if not self.live:
             return {"result": result, "facts": {"state": "DRY_RUN", "flow_version_crn": flow_version},
@@ -508,19 +501,81 @@ class Lab:
         return {"result": result, "facts": facts, "events": events, "during": during,
                 "started": started, "finished": self.now()}
 
-    def _wait_for_change(self, started: float, watch: list) -> tuple:
+    def change_twice(self, first: str, second: str, strategy: str, gap_seconds: float,
+                     watch: list | None = None) -> dict:
         """
-        (facts, [event names], [readings]) once CDF logs the outcome of the
-        swap sent at `started`. Waits on deployment events, not on the
-        flow's state: after a failed swap the flow keeps reading
-        FAILED_TO_CHANGE_FLOW_VERSION until CDF takes up the next one, so a
-        state poll returns on its first read (round 1, T4's load swap:
-        "failed" 17 s in, then completed).
+        Send a swap to `first`, then one to `second` `gap_seconds` later,
+        without waiting for the first in between, and wait for CDF to log
+        an outcome for each swap it accepted. CDF may refuse the second
+        call while the first runs; that refusal is part of the answer.
+        """
+
+        self._refuse_half_applied()
+        started = self.now()
+        first_result = self.write("df", self._change_args(first, strategy), f"change the flow version ({strategy}), 1 of 2")
+        self.sleep(gap_seconds)
+        second_started = self.now()
+        second_result = self.write("df", self._change_args(second, strategy), f"change the flow version ({strategy}), 2 of 2")
+        swaps = {"first": {"result": first_result, "started": started},
+                 "second": {"result": second_result, "started": second_started}}
+
+        if not self.live:
+            return dict(swaps, result=second_result, facts={"state": "DRY_RUN", "flow_version_crn": second},
+                        started=started, finished=started)
+
+        accepted = sum("error" not in r for r in (first_result, second_result))
+
+        if not accepted:
+            return dict(swaps, result=second_result, facts=self.flow_facts(), started=started, finished=self.now())
+
+        log(f"  [wait] for {accepted} version change{'s' if accepted > 1 else ''}")
+        facts, events, during = self._wait_for_change(started, watch or [], outcomes=accepted)
+        log(f"  [wait] {facts.get('state')} {facts.get('detailed_state') or ''} {facts.get('message') or ''}".rstrip())
+
+        return dict(swaps, result=second_result, facts=facts, events=events, during=during,
+                    started=started, finished=self.now())
+
+    def _refuse_half_applied(self) -> None:
+        facts = self.flow_facts()
+
+        if self.live and is_half_applied(facts):
+            raise SystemExit(f"the deployed flow is half-way through a version change ({facts.get('detailed_state')}). "
+                             "Retry or cancel it (retry-/cancel-change-flow-version-in-deployment, or the CDF UI) "
+                             "before the next trial.")
+
+    def _change_args(self, flow_version: str, strategy: str, wait_minutes: int | None = None) -> list:
+        args = [
+            "change-flow-version-in-deployment",
+            "--service-crn", config.SERVICE_CRN or "<service-crn>",
+            "--deployment-crn", self.deployment,
+            "--deployed-flow-crn", self.deployed_flow,
+            "--flow-version-crn", flow_version,
+            "--strategy", strategy,
+        ]
+
+        if strategy == "STOP_AND_PROCESS_DATA":
+            # Only valid with this strategy: the CLI refuses it with the others.
+            args += ["--wait-for-flow-to-stop-in-minutes", wait_minutes or STOP_WAIT_MINUTES]
+
+        return args
+
+    def _wait_for_change(self, started: float, watch: list, outcomes: int = 1) -> tuple:
+        """
+        (facts, [event names], [readings]) once CDF logs `outcomes`
+        outcomes for swaps sent from `started` on. Waits on deployment
+        events, not on the flow's state: after a failed swap the flow keeps
+        reading FAILED_TO_CHANGE_FLOW_VERSION until CDF takes up the next
+        one, so a state poll returns on its first read (round 1, T4's load
+        swap: "failed" 17 s in, then completed).
+
+        Short of `outcomes`, it settles for fewer once the flow has held a
+        steady state for SECOND_OUTCOME_GRACE: CDF may fold two swaps into
+        one, and then the second outcome never comes.
         """
 
         since = (started - 5) * 1000
         deadline = started + DEPLOY_DEADLINE
-        during, last_read = [], 0.0
+        during, last_read, steady_since = [], 0.0, None
 
         while True:
             if watch and self.now() - last_read >= READ_EVERY_SECONDS:
@@ -531,12 +586,17 @@ class Lab:
                             key=lambda e: e.get("firstOccurrence") or 0)
             initiated = next((e["firstOccurrence"] for e in events
                               if e.get("name") == "Change Flow Version Initiated"), None)
-            outcome = next((e for e in events if initiated is not None and e["firstOccurrence"] >= initiated
-                            and e.get("name") in ("Change Flow Version Completed",
-                                                  "Failed to Change Flow Version")), None)
+            logged = [e for e in events if initiated is not None and e["firstOccurrence"] >= initiated
+                      and e.get("name") in ("Change Flow Version Completed", "Failed to Change Flow Version")]
             facts = self.flow_facts()
+            steady = facts.get("state") in STEADY_STATES or is_half_applied(facts)
+            steady_since = (steady_since or self.now()) if logged and steady else None
 
-            if outcome and (facts.get("state") in STEADY_STATES or is_half_applied(facts)):
+            if steady_since is not None and (len(logged) >= outcomes
+                                             or self.now() - steady_since >= SECOND_OUTCOME_GRACE):
+                if len(logged) < outcomes:
+                    log(f"  [wait] {len(logged)} of {outcomes} outcomes logged; the flow has held still since")
+
                 return facts, [e.get("name") for e in events], during
 
             if self.now() > deadline:
@@ -573,6 +633,64 @@ class Lab:
 
         return {"result": result, "facts": dict(self.flow_facts(), deployment_state=state),
                 "started": started, "finished": self.now()}
+
+    def set_parameters(self, groups: dict) -> dict:
+        """
+        New values for parameters in place, with no new flow version
+        (update-flow-in-deployment --parameter-groups), and wait for it.
+        `groups` is {group: {parameter: value}}; each group is sent whole.
+        """
+
+        started = self.now()
+        configuration = (require(self.client.flow_configuration(self.deployment, self.deployed_flow),
+                                 "read the flow configuration")
+                         if self.live else {"configurationVersion": "<configuration-version>"})
+        payload = [{"name": group, "parameters": [{"name": k, "value": v} for k, v in sorted(values.items())]}
+                   for group, values in sorted(groups.items())]
+        result = self.write("dfworkload", [
+            "update-flow-in-deployment", "--deployment-crn", self.deployment, "--deployed-flow-crn", self.deployed_flow,
+            "--configuration-version", configuration.get("configurationVersion"),
+            "--parameter-groups", json.dumps(payload),
+        ], "update the parameters")
+
+        if not self.live or "error" in result:
+            return {"result": result, "facts": self.flow_facts(), "started": started, "finished": self.now()}
+
+        state = self.wait_for_deployment()
+        events = [e.get("name") for e in self.client.deployment_events(self.deployment, max_items=20)
+                  if (e.get("firstOccurrence") or 0) >= (started - 5) * 1000]
+
+        return {"result": result, "facts": dict(self.flow_facts(), deployment_state=state), "events": events,
+                "parameter_groups": (self.client.flow_configuration(self.deployment, self.deployed_flow)
+                                     .get("parameterGroups")),
+                "started": started, "finished": self.now()}
+
+    def scale(self, nodes: int) -> dict:
+        """Ask for a static node count (update-deployment); returns at once, as CDF does."""
+
+        started = self.now()
+        configuration = (require(self.client.deployment_configuration(self.deployment),
+                                 "read the deployment configuration")
+                         if self.live else {"configurationVersion": "<configuration-version>"})
+        result = self.write("dfworkload", [
+            "update-deployment", "--deployment-crn", self.deployment,
+            "--configuration-version", configuration.get("configurationVersion"),
+            "--static-node-count", nodes,
+        ], f"scale to {nodes} node{'s' if nodes > 1 else ''}")
+
+        return {"result": result, "nodes": nodes, "started": started}
+
+    def wait_for_deployment(self) -> str:
+        """The deployment's state once it is steady again after a change."""
+
+        if not self.live:
+            return "DRY_RUN"
+
+        # describe-deployment can still read GOOD_HEALTH for a moment
+        # before the change shows.
+        self.sleep(60)
+
+        return self.client.wait_for_steady_state(self.deployment, DEPLOY_DEADLINE)
 
     def running_connections(self, facts: dict) -> list:
         """The connections of the version the flow runs now."""
@@ -651,10 +769,11 @@ class Lab:
 
         return out
 
-    def settle(self, connections: list, since: float, minutes: float, until=None) -> list:
+    def settle(self, connections: list, since: float, minutes: float, until=None, empty: str | None = None) -> list:
         """
         Read the gauges every minute until two readings in a row give the
-        same total (and `until(total)` holds, when given) or `minutes` pass.
+        same total (and `until(total)` holds, when given, and `empty` reads
+        0, when given) or `minutes` pass.
         """
 
         if not self.live:
@@ -672,8 +791,9 @@ class Lab:
                 + "  ".join(f"{c}={r['queued_count']}" for c, r in reading.items()))
 
             steady = len(readings) > 1 and total is not None and total == readings[-2]["total"]
+            drained = empty is None or (reading.get(empty) or {}).get("queued_count") == 0
 
-            if steady and (until is None or until(total)):
+            if steady and drained and (until is None or until(total)):
                 return readings
 
             if self.now() - started > minutes * 60:
@@ -714,6 +834,7 @@ def run_trial(lab: Lab, trial: str, n: int, lead: float, settle: float) -> dict:
     stamp = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime()) if lab.live else "dry-run"
     record = {"suite": suite.SUITE, "trial": trial, "mechanism": spec.mechanism, "strategy": spec.strategy,
               "fix": spec.fix, "wait_minutes": spec.wait_minutes, "load": spec.load, "n": n, "started": stamp,
+              "then": spec.then, "race_seconds": spec.race_seconds, "scale_to": spec.scale_to,
               "live": lab.live, "environment": config.ENV_LABEL, "nifi_version": config.NIFI_VERSION}
     log(f"\n=== {suite.SUITE} {trial}: {spec.mechanism} {spec.strategy or ''} {spec.fix or ''} ===")
 
@@ -744,43 +865,79 @@ def run_trial(lab: Lab, trial: str, n: int, lead: float, settle: float) -> dict:
 
     lab.ensure_kpis(connections_of(load))
 
+    # The redeploy goes out once the batch is counted, or, for a race,
+    # race_seconds before the batch fires.
+    race = spec.race_seconds is not None
+    due = fire - spec.race_seconds if race else fire
+
     # Empty before the batch, read only until a minute before it is due.
-    record["empty"] = lab.settle(connections_of(load), lab.now(), max(0.0, (fire - lab.now() - 60) / 60),
+    record["empty"] = lab.settle(connections_of(load), lab.now(), max(0.0, (due - lab.now() - 60) / 60),
                                  until=lambda total: total == 0)
 
-    if lab.live and lab.now() > fire:
-        record["verdict"] = f"aborted: the load swap finished after the batch minute; rerun with --lead above {lead}"
+    if lab.live and lab.now() > due:
+        record["verdict"] = (f"aborted: the load swap finished after {'the race start' if race else 'the batch minute'}; "
+                             f"rerun with --lead above {lead}")
         return record
 
     if lab.live and (not record["empty"] or record["empty"][-1]["total"] != 0):
         record["verdict"] = "aborted: the queues were not empty before the batch (see record.empty)"
         return record
 
-    # 2. Fill.
-    if lab.live:
-        log(f"  [fill] batch of {n} due at {time.strftime('%H:%M', time.gmtime(fire))} UTC")
-        lab.sleep(max(0.0, fire - lab.now()) + 30)
+    # 2. Fill, or for a race, wait for the moment to redeploy.
+    if race:
+        if lab.live:
+            log(f"  [race] batch of {n} due at {time.strftime('%H:%M:%S', time.gmtime(fire))} UTC; "
+                f"redeploying {spec.race_seconds} s before it")
+            lab.sleep(max(0.0, due - lab.now()))
 
-    record["before"] = lab.settle(connections_of(load), fire + 60, settle, until=lambda total: total == n)
+        record["before"] = []
 
-    if lab.live and (not record["before"] or record["before"][-1]["total"] != n):
-        record["verdict"] = "aborted: the batch never showed in full (is the NiFi clock UTC? see record.before)"
-        return record
+    else:
+        if lab.live:
+            log(f"  [fill] batch of {n} due at {time.strftime('%H:%M', time.gmtime(fire))} UTC")
+            lab.sleep(max(0.0, fire - lab.now()) + 30)
+
+        record["before"] = lab.settle(connections_of(load), fire + 60, settle, until=lambda total: total == n)
+
+        if lab.live and (not record["before"] or record["before"][-1]["total"] != n):
+            record["verdict"] = "aborted: the batch never showed in full (is the NiFi clock UTC? see record.before)"
+            return record
 
     # 3. Redeploy.
-    fix_version = ""
+    versions = {}
     watch = connections_of(load)
 
-    if spec.fix:
-        definition = suite.build(spec.fix, fire, n)
-        record["id_diff"] = id_diff(load, definition)
-        path = write_definition(os.path.join(lab.flows_dir, f"{trial}-{stamp}-{spec.fix}.json"), definition)
-        fix_version = lab.import_version(path, spec.fix, connections_of(definition), f"{trial} fix {spec.fix}")
-        record["fix_version"] = fix_version
+    for role, variant in (("fix", spec.fix), ("then", spec.then)):
+        if not variant:
+            continue
+
+        definition = suite.build(variant, fire, n)
+        record["id_diff" if role == "fix" else "then_id_diff"] = id_diff(load, definition)
+        path = write_definition(os.path.join(lab.flows_dir, f"{trial}-{stamp}-{variant}.json"), definition)
+        versions[role] = lab.import_version(path, variant, connections_of(definition), f"{trial} {role} {variant}")
+        record[f"{role}_version"] = versions[role]
         watch = sorted(set(watch) | set(connections_of(definition)))
 
-    if spec.mechanism == "change":
+    fix_version, then_version = versions.get("fix", ""), versions.get("then", "")
+
+    if spec.mechanism == "change" and spec.then:
+        outcome = lab.change_twice(fix_version, then_version, spec.strategy, spec.gap_seconds, watch=watch)
+
+    elif spec.mechanism == "change":
         outcome = lab.change_version(fix_version, spec.strategy, spec.wait_minutes, watch=watch)
+
+    elif spec.mechanism == "parameters":
+        # Unique per run, so a rerun still changes the value.
+        record["parameters"] = {group: {k: f"{v}-{stamp}" for k, v in values.items()}
+                                for group, values in spec.parameters.items()}
+        outcome = lab.set_parameters(record["parameters"])
+
+    elif spec.mechanism == "scale":
+        scaled = lab.scale(spec.scale_to)
+        lab.sleep(spec.gap_seconds)
+        outcome = lab.change_version(fix_version, spec.strategy, spec.wait_minutes, watch=watch)
+        outcome.update(scale=scaled, deployment_state=lab.wait_for_deployment(),
+                       nodes=lab.client.deployment_facts(lab.deployment).get("node_count") if lab.live else None)
 
     elif spec.mechanism == "restart":
         outcome = lab.restart()
@@ -798,13 +955,28 @@ def run_trial(lab: Lab, trial: str, n: int, lead: float, settle: float) -> dict:
 
     record["redeploy"] = outcome
     facts = outcome["facts"]
-    record["applied"] = (facts.get("flow_version_crn") == fix_version) if spec.fix else True
+    record["applied"] = ((facts.get("flow_version_crn") == (then_version or fix_version)) if spec.fix
+                         else "error" not in (outcome.get("result") or {}))
+    record["runs"] = (lab.state["versions"].get(facts.get("flow_version_crn")) or {}).get("variant")
 
     # 4. Read what is left.
     connections = (lab.running_connections(facts) if lab.live
-                   else connections_of(suite.build(spec.fix or spec.load, fire, n)))
+                   else connections_of(suite.build(spec.then or spec.fix or spec.load, fire, n)))
     lab.ensure_kpis(connections)
-    record["after"] = lab.settle(connections, outcome["finished"] + 60, settle)
+    record["after"] = lab.settle(connections, outcome["finished"] + 60, settle,
+                                 until=(lambda total: total == n) if race else None,
+                                 empty=spec.until_empty if spec.until_empty in connections else None)
+    record["probes"] = probes(getattr(suite, "PROBES", {}), record["before"], record["after"])
+
+    if spec.mechanism == "scale":
+        # Back to the suite's size, with the data still queued: nodes that
+        # leave hand their FlowFiles to the ones that stay.
+        down = lab.scale(NODES)
+        state = lab.wait_for_deployment()
+        lab.ensure_kpis(connections)
+        record["scale_down"] = dict(down, deployment_state=state,
+                                    after=lab.settle(connections, lab.now() + 60, settle))
+
     record["evidence"] = lab.evidence()
     record["verdict"] = verdict(record)
     log(f"  [verdict] {record['verdict']}")
@@ -812,25 +984,47 @@ def run_trial(lab: Lab, trial: str, n: int, lead: float, settle: float) -> dict:
     return record
 
 
+def probes(stages: dict, before: list, after: list) -> dict:
+    """
+    {connection: {"processor", "moved"}} for each probe the flow has: a
+    connection out of a processor scheduled once a day. A timer-driven
+    processor runs once as soon as it is started, so a restart moves
+    exactly one FlowFile into its probe, and the probe tells which
+    processors a redeploy restarted.
+    """
+
+    first = ((before or [{}])[-1].get("connections") or {})
+    last = ((after or [{}])[-1].get("connections") or {})
+    out = {}
+
+    for connection, processor in stages.items():
+        counts = [(reading.get(connection) or {}).get("queued_count") for reading in (first, last)]
+
+        if None not in counts:
+            out[connection] = {"processor": processor, "moved": round(counts[1] - counts[0])}
+
+    return out
+
+
+def count_text(total, n: int) -> str:
+    if total is None:
+        return "not counted (no fresh KPI sample)"
+
+    if total == n:
+        return f"preserved ({total}/{n})"
+
+    if total < n:
+        return f"LOST {n - total} of {n}"
+
+    return f"duplicated: {total} for {n}"
+
+
 def verdict(record: dict) -> str:
     if not record.get("live"):
         return "dry run"
 
-    total = (record.get("after") or [{}])[-1].get("total")
     n = record["n"]
-
-    if total is None:
-        counted = "not counted (no fresh KPI sample)"
-
-    elif total == n:
-        counted = f"preserved ({total}/{n})"
-
-    elif total < n:
-        counted = f"LOST {n - total} of {n}"
-
-    else:
-        counted = f"duplicated: {total} for {n}"
-
+    counted = count_text((record.get("after") or [{}])[-1].get("total"), n)
     redeploy = record.get("redeploy") or {}
 
     # How long CDF took against the wait it was given is the point of a
@@ -839,6 +1033,19 @@ def verdict(record: dict) -> str:
             and None not in (redeploy.get("started"), redeploy.get("finished"))):
         took = (redeploy["finished"] - redeploy["started"]) / 60
         counted += f"; the swap took {took:.1f} min (wait {record.get('wait_minutes') or STOP_WAIT_MINUTES})"
+
+    if record.get("probes"):
+        moved = record["probes"].values()
+        restarted = [p["processor"] for p in moved if p["moved"] >= 1]
+        quiet = [p["processor"] for p in moved if p["moved"] < 1]
+        counted += f"; restarted: {', '.join(restarted) or 'none'}; not restarted: {', '.join(quiet) or 'none'}"
+
+    if record.get("then"):
+        counted += f"; the flow runs {record.get('runs') or 'a version this suite did not import'}"
+
+    if record.get("scale_down"):
+        down = record["scale_down"]
+        counted += f"; back at {NODES} node: {count_text((down.get('after') or [{}])[-1].get('total'), n)}"
 
     if not record.get("applied"):
         facts = redeploy.get("facts") or {}

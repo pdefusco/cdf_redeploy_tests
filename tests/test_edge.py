@@ -1,0 +1,334 @@
+"""edge: the flows do what each E trial relies on, and the harness's new redeploy ways behave against a fake tenant."""
+
+import time
+
+import pytest
+
+from cdfx import config, lab
+from cdfx.builder.lib import check, iter_connections, iter_processors
+from cdfx.lab import connections_of, id_diff
+from suites import edge
+
+FIRE = time.time() + 600
+VARIANTS = edge.LOADS + edge.FIXES
+
+
+def build(variant, n=1000):
+    return edge.build(variant, FIRE, n)
+
+
+def processor(variant, name, n=1000):
+    return next(p for _, _, p in iter_processors(build(variant, n)) if p["name"] == name)
+
+
+def connection(variant, name):
+    return next(c for _, _, c in iter_connections(build(variant)) if c["name"] == name)
+
+
+def seconds(period):
+    value, unit = period.split()
+
+    return int(value) * {"millis": 0.001, "sec": 1, "secs": 1, "day": 86400}[unit]
+
+
+@pytest.mark.parametrize("variant", VARIANTS)
+def test_every_variant_passes_the_checks(variant):
+    assert check(build(variant))["problems"] == []
+
+
+@pytest.mark.parametrize("variant", VARIANTS)
+def test_every_variant_carries_the_parameter_context(variant):
+    definition = build(variant)
+
+    assert list(definition["parameterContexts"]) == [edge.CONTEXT]
+    assert definition["flowContents"]["processGroups"][0]["parameterContextName"] == edge.CONTEXT
+
+
+def test_the_groups_do_not_change_between_variants():
+    groups = {(g["identifier"], g["name"], g["comments"])
+              for g in (build(v)["flowContents"]["processGroups"][0] for v in VARIANTS)}
+
+    assert len(groups) == 1
+
+
+def diff(trial, fix=None):
+    spec = edge.TRIALS[trial]
+
+    return id_diff(build(spec.load), build(fix or spec.fix))
+
+
+@pytest.mark.parametrize("trial", ["E1", "E2", "E6", "E5b", "E3", "E8", "E9"])
+def test_these_fixes_keep_every_identifier(trial):
+    d = diff(trial)
+
+    assert d["removed"] == [] and d["added"] == []
+
+
+def test_e9_both_swaps_keep_every_identifier():
+    for fix in ("E9-fix", "E9-fix-b"):
+        d = id_diff(build("load"), build(fix))
+
+        assert d["removed"] == [] and d["added"] == []
+
+    # The second differs from the first, so it is a real change on its own.
+    assert processor("E9-fix", "EXP Broken") != processor("E9-fix-b", "EXP Broken")
+
+
+def test_e5_replaces_the_lister_and_e5b_only_renames_it():
+    assert diff("E5")["removed"] == ["connection e5-listed -> E5 Count", "processor E5 Lister"]
+    assert diff("E5")["added"] == ["connection e5-listed-v2 -> E5 Count", "processor E5 Lister v2"]
+    assert "processor E5 Lister (renamed) (was processor E5 Lister)" in diff("E5b")["kept"]
+
+
+def test_e5_writes_where_it_lists_one_directory_per_batch():
+    writer = processor("E5-load", "E5 Writer")["properties"]
+    lister = processor("E5-load", "E5 Lister")["properties"]
+
+    assert writer["Directory"] == lister["Input Directory"] == f"{edge.FILES}/e5-{int(FIRE)}"
+    assert processor("E5-load", "E5 Name")["properties"]["filename"] == "${uuid}"
+
+
+def test_e7_removes_the_connection_the_race_fills():
+    d = diff("E7")
+
+    assert d["removed"] == ["connection e7-moved -> E7 Broken"]
+    assert d["added"] == ["connection e7-moved-v2 -> E7 Broken"]
+    assert [edge.TRIALS[t].race_seconds for t in ("E7", "E7b")] == [30, 10]
+
+
+def test_e9b_refused_fix_removes_the_queue_that_holds_the_batch():
+    d = id_diff(build("load"), build("E9-refused"))
+
+    assert d["removed"] == ["connection exp-staged -> EXP Broken"]
+    assert edge.TRIALS["E9b"].then == "E9-fix"
+
+
+def test_e1_has_a_full_queue_in_front_of_a_once_a_day_stage():
+    assert connection("E1-load", "e1-full")["backPressureObjectThreshold"] == edge.THRESHOLD
+    assert processor("E1-load", "E1 Broken")["schedulingPeriod"] == "1 day"
+    assert processor("E1-fix", "E1 Broken")["schedulingPeriod"] == "0 sec"
+
+
+def test_e2_and_e6_send_to_their_own_receivers():
+    for lane, variant in (("e2", "E2-load"), ("e6", "E6-load")):
+        title = lane.upper()
+        port = processor(variant, f"{title} Receiver")["properties"]["Listening Port"]
+
+        assert port == str(edge.PORTS[lane])
+        assert processor(variant, f"{title} Sender")["properties"]["HTTP URL"] == \
+            f"http://localhost:{port}/contentListener"
+
+    assert len(set(edge.PORTS.values())) == 2
+    assert connection("E2-load", "e2-received")["backPressureObjectThreshold"] == edge.THRESHOLD
+    assert connection("E6-load", "e6-received")["backPressureObjectThreshold"] == 10000
+
+
+def test_e2_changes_the_receiver_and_e6_the_sender():
+    assert processor("E2-fix", "E2 Receiver") != processor("E2-load", "E2 Receiver")
+    assert processor("E2-fix", "E2 Sender") == processor("E2-load", "E2 Sender")
+    assert processor("E6-fix", "E6 Sender") != processor("E6-load", "E6 Sender")
+    assert processor("E6-fix", "E6 Receiver") == processor("E6-load", "E6 Receiver")
+
+
+@pytest.mark.parametrize("n", (100, edge.DEFAULT_N, edge.MAX_N))
+def test_the_send_takes_about_send_seconds_whatever_n(n):
+    send = n * seconds(processor("E2-load", "E2 Sender", n)["schedulingPeriod"])
+    drain = n * seconds(processor("E8-fix", "E8 Broken", n)["schedulingPeriod"])
+
+    for took in (send, drain):
+        assert 0.9 * edge.SEND_SECONDS <= took <= edge.SEND_SECONDS
+
+
+def test_only_e4_uses_tag_refers_to_the_parameter():
+    users = sorted({p["name"] for v in VARIANTS for _, _, p in iter_processors(build(v))
+                    if any("#{" in value for value in p["properties"].values())})
+
+    assert users == ["E4 Uses Tag"]
+    assert set(edge.PROBES.values()) == {"E4 Uses Tag", "E4 Plain"}
+    assert set(edge.PROBES) <= set(connections_of(build("E4-load")))
+    assert all(processor("E4-load", name)["schedulingPeriod"] == "1 day" for name in edge.PROBES.values())
+
+
+def test_e4_lanes_add_up_to_n():
+    batches = [int(processor("E4-load", f"E4 Source {lane}", 999)["properties"]["Batch Size"]) for lane in "AB"]
+
+    assert sum(batches) == 999
+
+
+def test_e3_holds_its_thread_until_the_fix():
+    load, fix = (processor(v, "E3 Stuck")["properties"] for v in ("E3-load", "E3-fix"))
+
+    assert load["OnTrigger Pause Time"] == edge.PAUSE and fix["OnTrigger Pause Time"] == "0 sec"
+    assert load["Ignore Interrupts When Paused"] == "true"
+
+
+def test_e8_makes_the_batch_on_one_node_and_spreads_it():
+    assert processor("E8-load", "E8 Source")["executionNode"] == "PRIMARY"
+    assert connection("E8-load", "e8-held")["loadBalanceStrategy"] == "ROUND_ROBIN"
+    assert edge.TRIALS["E8"].scale_to == 3
+
+
+def test_every_until_empty_is_a_connection_of_the_flow_after_the_fix():
+    for spec in edge.TRIALS.values():
+        if spec.until_empty:
+            assert spec.until_empty in connections_of(build(spec.then or spec.fix or spec.load))
+
+
+# ---------------------------------------------------------------------
+# Verdicts
+# ---------------------------------------------------------------------
+
+
+def test_probes_tell_which_stages_restarted():
+    before = [{"connections": {"e4-a-held": {"queued_count": 0}, "e4-b-held": {"queued_count": 0}}}]
+    after = [{"connections": {"e4-a-held": {"queued_count": 1}, "e4-b-held": {"queued_count": 0}}}]
+    found = lab.probes(edge.PROBES, before, after)
+
+    assert found == {"e4-a-held": {"processor": "E4 Uses Tag", "moved": 1},
+                     "e4-b-held": {"processor": "E4 Plain", "moved": 0}}
+
+    record = {"live": True, "n": 1000, "applied": True, "after": [{"total": 1000}], "probes": found}
+    assert lab.verdict(record) == "preserved (1000/1000); restarted: E4 Uses Tag; not restarted: E4 Plain"
+
+
+def test_probes_skip_a_flow_without_them():
+    assert lab.probes(edge.PROBES, [{"connections": {"exp-held": {"queued_count": 0}}}], []) == {}
+
+
+@pytest.mark.parametrize("total, text", [(1000, "preserved (1000/1000)"), (990, "LOST 10 of 1000"),
+                                         (2000, "duplicated: 2000 for 1000"),
+                                         (None, "not counted (no fresh KPI sample)")])
+def test_count_text(total, text):
+    assert lab.count_text(total, 1000) == text
+
+
+def test_the_verdict_says_which_version_runs_after_two_swaps():
+    record = {"live": True, "n": 1000, "applied": False, "then": "E9-fix", "runs": "E9-refused",
+              "after": [{"total": 1000}], "redeploy": {"facts": {"state": "BAD_HEALTH",
+                                                                 "detailed_state": "FAILED_TO_CHANGE_FLOW_VERSION"}}}
+
+    assert lab.verdict(record) == ("change not applied (BAD_HEALTH FAILED_TO_CHANGE_FLOW_VERSION); "
+                                   "preserved (1000/1000); the flow runs E9-refused")
+
+
+def test_the_verdict_counts_again_after_the_scale_down():
+    record = {"live": True, "n": 1000, "applied": True, "after": [{"total": 1000}],
+              "scale_down": {"after": [{"total": 998}]}}
+
+    assert lab.verdict(record) == "preserved (1000/1000); back at 1 node: LOST 2 of 1000"
+
+
+# ---------------------------------------------------------------------
+# Two swaps, against a fake tenant
+# ---------------------------------------------------------------------
+
+
+class TwoSwaps:
+    """
+    CDF takes each swap 100 s after it is sent and logs its outcome; with
+    `folds`, it logs one outcome for both.
+    """
+
+    def __init__(self, name, folds=False):
+        self.name, self.t, self.sent, self.folds = name, 1_000_000.0, [], folds
+
+    def now(self):
+        return self.t
+
+    def sleep(self, seconds):
+        self.t += seconds
+
+    def argv(self, plane, args):
+        return [plane] + [str(a) for a in args]
+
+    def df(self, *args):
+        self.sent.append((self.t, args[args.index("--flow-version-crn") + 1]))
+        return {}
+
+    def dfw(self, *args):
+        self.sent.append((self.t, args[0]))
+        return {}
+
+    def deployment_facts(self, crn):
+        return {"name": self.name, "node_count": 3}
+
+    def outcomes(self):
+        done = [(t + 100, v) for t, v in self.sent if self.t >= t + 100]
+
+        return done[:1] if self.folds else done
+
+    def flow_facts(self, deployment, flow):
+        done = self.outcomes()
+
+        if not self.sent:
+            return {"state": "GOOD_HEALTH", "flow_version_crn": "<load>"}
+
+        if len(done) < (1 if self.folds else len(self.sent)):
+            return {"state": "UPDATING"}
+
+        return {"state": "GOOD_HEALTH", "flow_version_crn": done[-1][1]}
+
+    def deployment_events(self, deployment, max_items=20):
+        if not self.sent:
+            return []
+
+        return ([{"name": "Change Flow Version Initiated", "firstOccurrence": self.sent[0][0] * 1000}]
+                + [{"name": "Change Flow Version Completed", "firstOccurrence": t * 1000} for t, _ in self.outcomes()])
+
+    def metric_charts(self, deployment, flow, system=True):
+        return {"charts": []}
+
+
+@pytest.fixture
+def two_swaps(tmp_path, monkeypatch):
+    def make(**options):
+        monkeypatch.setattr(config, "OUT_DIR", str(tmp_path))
+        the_lab = lab.Lab(edge, live=False)
+        the_lab.live, the_lab.client = True, TwoSwaps(the_lab.name, **options)
+        the_lab.state.update(deployment_crn="<deployment>", deployed_flow_crn="<flow>")
+
+        return the_lab
+
+    return make
+
+
+def test_the_second_swap_goes_out_without_waiting_and_both_outcomes_are_awaited(two_swaps):
+    the_lab = two_swaps()
+    outcome = the_lab.change_twice("<a>", "<b>", edge.ONLY, 5)
+    (first, a), (second, b) = the_lab.client.sent
+
+    assert (a, b) == ("<a>", "<b>") and second - first == 5
+    assert outcome["facts"]["flow_version_crn"] == "<b>"
+    assert outcome["events"].count("Change Flow Version Completed") == 2
+
+
+def test_one_outcome_for_two_swaps_ends_the_wait_after_the_grace(two_swaps):
+    the_lab = two_swaps(folds=True)
+    outcome = the_lab.change_twice("<a>", "<b>", edge.ONLY, 5)
+
+    assert outcome["events"].count("Change Flow Version Completed") == 1
+    assert lab.SECOND_OUTCOME_GRACE <= outcome["finished"] - outcome["started"] < lab.DEPLOY_DEADLINE
+
+
+def test_a_race_sends_the_redeploy_before_the_batch(two_swaps, monkeypatch):
+    the_lab = two_swaps()
+    sent = {}
+
+    monkeypatch.setattr(the_lab, "import_version", lambda path, variant, *a: f"<{variant}>")
+    monkeypatch.setattr(the_lab, "ensure_kpis", lambda connections: None)
+    monkeypatch.setattr(the_lab, "evidence", lambda: {})
+    monkeypatch.setattr(the_lab, "settle", lambda connections, since, minutes, until=None, empty=None:
+                        [{"total": 0 if until and until(0) else 1000, "connections": {}}])
+
+    def change_version(version, strategy, wait_minutes=None, watch=None):
+        sent[version] = the_lab.now()
+        return {"facts": {"flow_version_crn": version}, "started": the_lab.now(), "finished": the_lab.now()}
+
+    monkeypatch.setattr(the_lab, "change_version", change_version)
+    started = the_lab.now()
+    record = lab.run_trial(the_lab, "E7", 1000, lead=12, settle=12)
+
+    assert record["fire"] - sent["<E7-fix>"] == 30
+    assert record["fire"] == started + 12 * 60
+    assert record["before"] == []
+    assert record["verdict"] == "preserved (1000/1000)"

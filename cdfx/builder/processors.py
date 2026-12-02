@@ -88,10 +88,30 @@ PROCESSORS = {
             "FlowFile Failure Iterations": False,
             "FlowFile Rollback Iterations": False,
             "FlowFile Exception Iterations": False,
+            # edge E3: a thread that sleeps in onTrigger and ignores the
+            # interrupt NiFi sends when it stops the processor.
+            "OnTrigger Pause Time": False,
+            "Ignore Interrupts When Paused": False,
         },
         input_required=False,
         hidden=("FlowFile Success Iterations", "FlowFile Failure Iterations", "FlowFile Rollback Iterations",
-                "FlowFile Exception Iterations"),
+                "FlowFile Exception Iterations", "OnTrigger Pause Time", "Ignore Interrupts When Paused"),
+    ),
+    # edge E5: files written by PutFile, listed back by a stateful ListFile.
+    "ListFile": Spec(
+        name="ListFile",
+        type=_standard("ListFile"),
+        artifact=STANDARD,
+        relationships=("success",),
+        properties={"Input Directory": False, "Minimum File Age": False},
+        input_required=False,
+    ),
+    "PutFile": Spec(
+        name="PutFile",
+        type=_standard("PutFile"),
+        artifact=STANDARD,
+        relationships=("success", "failure"),
+        properties={"Directory": False, "Conflict Resolution Strategy": False, "Create Missing Directories": False},
     ),
     "InvokeHTTP": Spec(
         name="InvokeHTTP",

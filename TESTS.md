@@ -30,16 +30,21 @@ what STOP_AND_PROCESS_DATA does when its wait runs out.
 | W1 | The wait runs out on a queue that cannot drain (wait 1 min): refused, forced through with the queue kept, forced through with it emptied, or left half-applied? | change STOP_AND_PROCESS_DATA (wait 1 min) | F1 | not run |  | 0 |
 | W2 | A queue that drains in 10 min, wait 15 min: does CDF swap once it is empty, or does it also wait for exp-held, which can never drain? | change STOP_AND_PROCESS_DATA (wait 15 min), batch in load-draining | F1 | not run |  | 0 |
 
-## edge (planned)
+## edge
 
-| Id | Question | Setup | Status |
-|---|---|---|---|
-| E1 | Back pressure during the restart: does an upstream generator stop, and does anything get lost? | ONLY_RESTART, back pressure threshold 100, continuous generator; produced tee + delivered held queues | planned |
-| E2 | Back pressure with a push source: does the sender see 503s and retry, or lose data? | ONLY_RESTART, ListenHTTP fed by InvokeHTTP in the same pod; Retry / No Retry held queues | planned |
-| E6 | Are FlowFiles duplicated when a sink is stopped mid-batch? | ONLY_RESTART, DetectDuplicate on a sequence attribute, dupes to a held queue | planned |
-| E5 | Does a renamed stateful processor (ListFile) lose its state and list everything again? | ONLY_RESTART, the fix renames the lister (new identifier) | planned |
-| E4 | A controller service or parameter change: how much of the flow is restarted? | ONLY_RESTART, fix changes a parameter used by one processor | planned |
-| E3 | A processor that will not stop (long-running thread): does the swap wait, time out, or fail? | ONLY_RESTART, a processor holding its thread for minutes | planned |
-| E7 | Race: a connection empty at submit time but filled during the swap, then removed by the fix. | ONLY_RESTART, cron batch timed to land during the swap | planned |
-| E9 | Two swaps a few seconds apart: is the second queued, refused, or applied over the first? | ONLY_RESTART, back-to-back change-flow-version | planned |
-| E8 | A scale event during the swap: are queued FlowFiles on the new node kept? | auto-scaling deployment 1 -> 3 nodes, ONLY_RESTART | planned |
+the cases round 1 did not reach, one small flow each.
+
+| Id | Question | Redeploy | Fix | Status | Latest outcome | Runs |
+|---|---|---|---|---|---|---|
+| E1 | Back pressure: e1-full is at its limit of 100 and 900 wait upstream when its consumer restarts. Is anything lost or duplicated? | change ONLY_RESTART_AFFECTED_COMPONENTS, batch in E1-load | E1-fix | not run |  | 0 |
+| E2 | A push source under back pressure: the HTTP receiver restarts mid-send with its queue full. Does the sender get 503s and keep the FlowFiles (Retry), or is data lost? | change ONLY_RESTART_AFFECTED_COMPONENTS, batch in E2-load | E2-fix | not run |  | 0 |
+| E6 | An HTTP sender restarts mid-send: is a request in flight received and also kept by the sender (a duplicate), or lost? | change ONLY_RESTART_AFFECTED_COMPONENTS, batch in E6-load | E6-fix | not run |  | 0 |
+| E5 | A stateful lister (ListFile) replaced by one with a new identifier: does it list every file again (2N)? | change ONLY_RESTART_AFFECTED_COMPONENTS, batch in E5-load | E5-fix | not run |  | 0 |
+| E5b | The same lister renamed, identifier kept: does it keep its state (N)? | change ONLY_RESTART_AFFECTED_COMPONENTS, batch in E5-load | E5-renamed | not run |  | 0 |
+| E4 | A parameter value changed in place (update-flow-in-deployment): only the stage that uses it restarted, or every stage? | parameters: tag in cdfx-edge, batch in E4-load | - | not run |  | 0 |
+| E3 | A processor that will not stop (a 15-minute pause that ignores interrupts): does the swap wait, time out, or fail, and is the FlowFile it holds kept? | change ONLY_RESTART_AFFECTED_COMPONENTS, batch in E3-load | E3-fix | not run |  | 0 |
+| E7 | Race: the fix removes a connection that is empty when the swap is sent and filled 30 s later, during the swap. Refused, or removed with the data in it? | change ONLY_RESTART_AFFECTED_COMPONENTS, sent 30 s before the batch, batch in E7-load | E7-fix | not run |  | 0 |
+| E7b | The same race with the batch 10 s after the swap is sent. | change ONLY_RESTART_AFFECTED_COMPONENTS, sent 10 s before the batch, batch in E7-load | E7-fix | not run |  | 0 |
+| E9 | Two swaps 5 s apart, both valid: is the second queued, refused, or applied over the first? Which version runs at the end? | change ONLY_RESTART_AFFECTED_COMPONENTS, then E9-fix-b 5 s later | E9-fix | not run |  | 0 |
+| E9b | A swap NiFi refuses, then a valid one 5 s later: which version runs at the end? (Round 1: the swap after a refusal applied the refused version.) | change ONLY_RESTART_AFFECTED_COMPONENTS, then E9-fix 5 s later | E9-refused | not run |  | 0 |
+| E8 | Scale 1 -> 3 nodes, swap 5 s later, then back to 1 node: are FlowFiles on the new nodes kept through the swap and through the scale-down? | scale ONLY_RESTART_AFFECTED_COMPONENTS, scaled to 3 nodes 5 s before, batch in E8-load | E8-fix | not run |  | 0 |

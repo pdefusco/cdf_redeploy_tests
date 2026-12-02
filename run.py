@@ -32,7 +32,7 @@ from cdfx.lab import Lab, connections_of, cron_at, id_diff, log, run_trial, writ
 from cdfx.scrub import write_scrubbed
 from suites.planned import PLANNED
 
-SUITES = ("redeploy_basic", "wait_timeout")
+SUITES = ("redeploy_basic", "wait_timeout", "edge")
 
 # Minutes from building a load version to its batch: time to import it,
 # swap to it and see the queues empty. Too short, and the swap finishes
@@ -77,7 +77,7 @@ def command_build(args) -> int:
         write_definition(os.path.join(flows, "preview-load.json"), base)
         log(f"[{suite.SUITE}] load: {', '.join(connections_of(base))}  (batch of {n} at {cron_at(fire)} UTC)")
 
-        # Other variants a trial can load its batch into; fixes are diffed against "load".
+        # Other variants a trial can load its batch into, against "load".
         for other in getattr(suite, "LOADS", ("load",))[1:]:
             definition = suite.build(other, fire, n)
             write_definition(os.path.join(flows, f"preview-{other}.json"), definition)
@@ -85,11 +85,20 @@ def command_build(args) -> int:
             log(f"\n{other}: {', '.join(connections_of(definition))}  "
                 f"(identifiers: {len(diff['kept'])} kept, {len(diff['removed'])} removed, {len(diff['added'])} added)")
 
+        # Each fix against the load its trials put the batch in.
+        against = {}
+
+        for spec in suite.TRIALS.values():
+            for fix in (spec.fix, spec.then):
+                if fix:
+                    against.setdefault(fix, spec.load)
+
         for fix in suite.FIXES:
             definition = suite.build(fix, fire, n)
             write_definition(os.path.join(flows, f"preview-{fix}.json"), definition)
-            diff = id_diff(base, definition)
-            log(f"\n{fix}: {', '.join(connections_of(definition))}")
+            load = against.get(fix, "load")
+            diff = id_diff(suite.build(load, fire, n), definition)
+            log(f"\n{fix} (against {load}): {', '.join(connections_of(definition))}")
 
             for key in ("kept", "removed", "added"):
                 for line in diff[key]:
@@ -293,6 +302,19 @@ def command_report(args) -> int:
 
             if spec.wait_minutes:
                 how += f" (wait {spec.wait_minutes} min)"
+
+            if spec.then:
+                how += f", then {spec.then} {spec.gap_seconds} s later"
+
+            if spec.race_seconds is not None:
+                how += f", sent {spec.race_seconds} s before the batch"
+
+            if spec.parameters:
+                how += ": " + ", ".join(f"{k} in {group}" for group, values in spec.parameters.items()
+                                        for k in values)
+
+            if spec.scale_to:
+                how += f", scaled to {spec.scale_to} nodes {spec.gap_seconds} s before"
 
             if spec.load != "load":
                 how += f", batch in {spec.load}"
