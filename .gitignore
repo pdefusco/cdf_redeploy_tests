@@ -1,0 +1,14 @@
+# Credentials and settings
+.env
+
+# Raw run output: CRNs with the account id, state, every flow imported.
+# Only scrubbed copies (run.py report) go under results/.
+out/
+state.json
+*.tmp
+
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.DS_Store

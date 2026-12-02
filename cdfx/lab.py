@@ -1,0 +1,813 @@
+"""
+The tenant side of every test: import flow versions, create the
+deployment, swap versions, read queue counts, tear down.
+
+A suite (suites/*.py) supplies the flows and the trials; this module
+runs them the same way for every suite. Ported from
+experiments/inflight_redeploy.py in cai_langgraph_nifi_self_healing_pipeline
+(round 1, 2026-11-16), with the few helpers it took from
+nifi_healer/provisioning.py copied in below.
+
+Without `live` nothing is written to the tenant and nothing is read
+from it either: every write is printed as the argv it would run, so a
+dry run needs no credentials at all.
+"""
+
+import json
+import os
+import time
+from dataclasses import dataclass
+
+from cdfx import config
+from cdfx.builder.lib import check, iter_connections, iter_processors
+from cdfx.cdp.client import STEADY_STATES, command_line, get_client, is_half_applied, require
+from cdfx.kpi import metrics
+from cdfx.kpi.kpi import Kpi
+
+CLUSTER_SIZE = "EXTRA_SMALL"
+NODES = 1
+
+DEPLOY_DEADLINE = 45 * 60
+KPI_DEADLINE = 10 * 60
+
+# How long STOP_AND_PROCESS_DATA trials let CDF wait for queues to drain,
+# unless the trial sets its own.
+STOP_WAIT_MINUTES = 5
+
+# Readings this far apart must agree before a total counts as settled;
+# a chart bucket is ~72 s over LAST_THIRTY_MINUTES.
+READ_EVERY_SECONDS = 60
+
+# The scopes update-deployment --kpis owns. It takes only these, and
+# update-flow-in-deployment --kpis only the others; each replaces its own
+# list. Their metadata comes from different commands too.
+DEPLOYMENT_SCOPES = ("NIFI_FLOW", "SYSTEM")
+
+
+@dataclass(frozen=True)
+class Trial:
+    mechanism: str              # change | restart | recreate
+    strategy: str | None        # change-flow-version strategy, for "change"
+    fix: str | None             # the suite's variant to redeploy, if any
+    question: str = ""          # what the trial answers, for TESTS.md
+    wait_minutes: int | None = None   # STOP_AND_PROCESS_DATA only; STOP_WAIT_MINUTES if unset
+    last: bool = False          # destroys the deployment, so it must run last
+
+
+def log(message: str = "") -> None:
+    print(message, flush=True)
+
+
+# ---------------------------------------------------------------------
+# Flow definitions
+# ---------------------------------------------------------------------
+
+
+def cron_at(fire: float) -> str:
+    """A Quartz expression firing at `fire`'s UTC minute, once a year."""
+
+    tm = time.gmtime(fire)
+
+    return f"0 {tm.tm_min} {tm.tm_hour} {tm.tm_mday} {tm.tm_mon} ?"
+
+
+def connections_of(definition: dict) -> list:
+    return sorted(c["name"] for _, _, c in iter_connections(definition) if c.get("name"))
+
+
+def identities(definition: dict) -> dict:
+    """{identifier: "processor EXP Broken" | "connection exp-staged -> EXP Broken"}"""
+
+    found = {p["identifier"]: f"processor {p['name']}" for _, _, p in iter_processors(definition)}
+    found.update((c["identifier"], f"connection {c['name']} -> {c['destination']['name']}")
+                 for _, _, c in iter_connections(definition))
+
+    return found
+
+
+def id_diff(before: dict, after: dict) -> dict:
+    a, b = identities(before), identities(after)
+
+    return {
+        "kept": sorted(f"{b[i]}" + (f" (was {a[i].split(' -> ')[-1]})" if a[i] != b[i] else "")
+                       for i in a.keys() & b.keys()),
+        "removed": sorted(a[i] for i in a.keys() - b.keys()),
+        "added": sorted(b[i] for i in b.keys() - a.keys()),
+    }
+
+
+def write_definition(path: str, definition: dict) -> str:
+    problems = check(definition)["problems"]
+
+    if problems:
+        raise SystemExit(f"{path}: the flow builder's checks failed:\n  - " + "\n  - ".join(problems))
+
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+
+    with open(path, "w") as handle:
+        json.dump(definition, handle, indent=2, sort_keys=True)
+        handle.write("\n")
+
+    return path
+
+
+# ---------------------------------------------------------------------
+# Helpers from nifi_healer/provisioning.py
+# ---------------------------------------------------------------------
+
+
+def version_crn(result: dict) -> str:
+    return result.get("crn") or (result.get("flowVersion") or {}).get("crn") or ""
+
+
+def component_ids(metadata: dict) -> dict:
+    """{(scope, component name): componentId} from the KPI metadata."""
+
+    found = {}
+
+    for scope in (metadata.get("kpiMetaData") or {}).get("kpiScopes") or []:
+        for group in scope.get("contextGroups") or []:
+            for component in group.get("scopeComponents") or []:
+                found[(scope.get("type"), component.get("name"))] = component.get("id")
+
+    return found
+
+
+def kpi_metadata(client, deployment: str, flow: str) -> dict:
+    """
+    Every KPI scope the deployment offers, as one kpiMetaData: the flow's
+    (get-flow-configuration-metadata-in-deployment) and the deployment's
+    (get-deployment-configuration-metadata).
+    """
+
+    flow_side = require(client.flow_configuration_metadata(deployment, flow),
+                        "read the flow's KPI metadata")
+    deployment_side = require(client.deployment_configuration_metadata(deployment),
+                              "read the deployment's KPI metadata")
+    scopes = list((flow_side.get("kpiMetaData") or {}).get("kpiScopes") or [])
+    seen = {s.get("type") for s in scopes}
+    scopes += [s for s in (deployment_side.get("kpiMetaData") or {}).get("kpiScopes") or []
+               if s.get("type") not in seen]
+
+    return {"kpiMetaData": {"kpiScopes": scopes}}
+
+
+def merged_kpis(existing: list, ours: list) -> list:
+    """
+    The whole list to send: KPIs someone else configured, kept as read,
+    then ours. A KPI that measures the same thing as one of ours is ours.
+    """
+
+    kept = [k for k in existing if not any(metrics.same_kpi(k, o) for o in ours)]
+
+    for payload in ours:
+        previous = next((k for k in existing if metrics.same_kpi(k, payload)), None)
+
+        if previous and previous.get("id"):
+            payload = dict(payload, id=previous["id"])
+
+        kept.append(payload)
+
+    return kept
+
+
+def already_configured(existing: list, ours: list) -> bool:
+    """Every one of ours is already configured as we would send it, so a re-run need not write."""
+
+    def contains(read, sent) -> bool:
+        if isinstance(sent, dict):
+            return isinstance(read, dict) and all(k in read and contains(read[k], v) for k, v in sent.items())
+
+        return read == sent
+
+    for payload in ours:
+        previous = next((k for k in existing if metrics.same_kpi(k, payload)), None)
+
+        if previous is None or not contains(previous, {k: v for k, v in payload.items() if k != "id"}):
+            return False
+
+    return True
+
+
+def wait_for_clean(client, read) -> None:
+    """Poll a configuration read until its kpisDirty clears."""
+
+    started = client.now()
+
+    while client.now() - started < KPI_DEADLINE:
+        configuration = read()
+
+        if "error" not in configuration and not configuration.get("kpisDirty"):
+            return
+
+        client.sleep(10)
+
+    raise SystemExit("kpisDirty did not clear within the deadline.")
+
+
+def _listed(client, deployment: str) -> bool:
+    return any(d.get("crn") == deployment for d in client.list_deployments())
+
+
+def wait_for_gone(client, deployment: str) -> bool:
+    started = client.now()
+
+    while client.now() - started < 30 * 60:
+        state = client.deployment_facts(deployment)["state"]
+
+        # A failed read only counts as gone once the listing agrees, or a
+        # transient API error would be reported as a finished teardown.
+        if state == "TERMINATED" or (state == "UNKNOWN" and not _listed(client, deployment)):
+            log("    terminated")
+            return True
+
+        client.sleep(20)
+
+    log("    still terminating after 30 minutes; check the CDF UI")
+    return False
+
+
+# ---------------------------------------------------------------------
+# The tenant
+# ---------------------------------------------------------------------
+
+
+class Lab:
+    """
+    Every call a suite's trials make. Writes run only when `live`; a dry
+    run prints them, answers with placeholders, and never reads the
+    tenant either, so it works with no credentials at all.
+
+    Each suite has its own deployment and catalog flow, both named
+    `<CDFX_PREFIX><suite.SUITE>`, and its own state under out/<suite>/.
+    """
+
+    def __init__(self, suite, live: bool):
+        self.suite = suite
+        self.name = f"{config.PREFIX}{suite.SUITE}"
+        self.out_dir = os.path.join(config.OUT_DIR, suite.SUITE)
+        self.flows_dir = os.path.join(self.out_dir, "flows")
+        self.state_file = os.path.join(self.out_dir, "state.json")
+        self.live = live
+
+        if live:
+            if config.MOCK:
+                raise SystemExit("--live needs CDFX_DF_CLIENT=live.")
+
+            if not (config.SERVICE_CRN and config.ENVIRONMENT_CRN):
+                raise SystemExit("--live needs CDFX_SERVICE_CRN and CDFX_ENVIRONMENT_CRN.")
+
+        self.state = self.read_state()
+        self.client = get_client() if live else None
+
+    # -- state ----------------------------------------------------------
+
+    def read_state(self) -> dict:
+        try:
+            with open(self.state_file) as handle:
+                return json.load(handle)
+
+        except FileNotFoundError:
+            return {"versions": {}}
+
+    def write_state(self) -> None:
+        os.makedirs(self.out_dir, exist_ok=True)
+        temporary = self.state_file + ".tmp"
+
+        with open(temporary, "w") as handle:
+            json.dump(self.state, handle, indent=2, sort_keys=True)
+
+        os.replace(temporary, self.state_file)
+
+    # -- plumbing -----------------------------------------------------
+
+    def now(self) -> float:
+        return self.client.now() if self.live else time.time()
+
+    def sleep(self, seconds: float) -> None:
+        if self.live:
+            self.client.sleep(seconds)
+
+    @property
+    def deployment(self) -> str:
+        return self.state.get("deployment_crn") or "<deployment-crn>"
+
+    @property
+    def deployed_flow(self) -> str:
+        return self.state.get("deployed_flow_crn") or "<deployed-flow-crn>"
+
+    def guard(self, deployment: str = "") -> None:
+        """Refuse a deployment that is not this suite's."""
+
+        deployment = deployment or self.state.get("deployment_crn")
+
+        if not (self.live and deployment):
+            return
+
+        if deployment in config.DENYLIST_DEPLOYMENT_CRNS:
+            raise SystemExit(f"{deployment} is on CDFX_DENYLIST; refusing.")
+
+        facts = self.client.deployment_facts(deployment)
+
+        if facts.get("name") not in (None, self.name):
+            raise SystemExit(f"{deployment} is named {facts.get('name')!r}, not {self.name!r}; refusing.")
+
+    def write(self, plane: str, args: list, context: str) -> dict:
+        """One mutating call. Returns the result, or an error dict; never exits."""
+
+        argv = (self.client.argv(plane, args) if self.live
+                else [plane] + [str(a) for a in args]
+                + (["--environment-crn", config.ENVIRONMENT_CRN or "<environment-crn>"]
+                   if plane == "dfworkload" else []))
+        log(f"  [{'run' if self.live else 'would run'}] {command_line(argv)}")
+
+        if not self.live:
+            return {"dry_run": True, "argv": argv}
+
+        self.guard()
+        result = self.client.dfw(*args) if plane == "dfworkload" else self.client.df(*args)
+
+        if "error" in result:
+            log(f"  [error] {context}: {result.get('error')}")
+
+            if result.get("stderr"):
+                log("          " + result["stderr"].strip().replace("\n", "\n          "))
+
+        return dict(result, argv=argv)
+
+    # -- catalog ------------------------------------------------------
+
+    def import_version(self, path: str, variant: str, connections: list, comments: str) -> str:
+        """Import `path` as a version of the suite's flow; its CRN."""
+
+        flow = self.state.get("flow_crn")
+        description = f"Redeploy test suite {self.suite.SUITE} (cdf_redeploy_tests)."
+
+        if flow:
+            result = self.write("df", ["import-flow-definition-version", "--flow-crn", flow,
+                                       "--file", path, "--comments", comments], "import a version")
+            crn = version_crn(result) if self.live else f"<flow-version:{os.path.basename(path)}>"
+
+        elif self.live:
+            existing = next((f for f in self.client.list_flow_definitions(self.name)
+                             if f.get("name") == self.name), None)
+
+            if existing:
+                log(f"  [import] {self.name} is already in the catalog; adopting it")
+                self.state["flow_crn"] = existing["crn"]
+                self.write_state()
+
+                return self.import_version(path, variant, connections, comments)
+
+            result = require(self.write("df", ["import-flow-definition", "--file", path, "--name", self.name,
+                                               "--description", description, "--comments", comments],
+                                        "import the flow"), "import the flow")
+            self.state["flow_crn"] = result["crn"]
+            crn = result["versions"][0]["crn"]
+
+        else:
+            self.write("df", ["import-flow-definition", "--file", path, "--name", self.name,
+                              "--description", description, "--comments", comments], "import the flow")
+            crn = f"<flow-version:{os.path.basename(path)}>"
+
+        if self.live and not crn:
+            raise SystemExit(f"the import of {path} returned no flow version CRN: {result}")
+
+        self.state["versions"][crn] = {"variant": variant, "file": os.path.relpath(path, config.REPO_ROOT),
+                                       "connections": connections}
+
+        if self.live:
+            self.write_state()
+
+        return crn
+
+    # -- deployment ---------------------------------------------------
+
+    def create_deployment(self, flow_version: str) -> None:
+        if self.live:
+            # A terminated deployment can stay listed for a while (T9).
+            existing = next((d for d in self.client.list_deployments() if d.get("name") == self.name
+                             and (d.get("status") or {}).get("state") != "TERMINATED"), None)
+
+            if existing:
+                if (existing.get("service") or {}).get("crn") != config.SERVICE_CRN:
+                    raise SystemExit(f"{self.name} exists in another service; refusing to adopt it.")
+
+                log(f"  [deploy] {self.name} already exists; adopting it")
+                self._record_deployment(existing["crn"])
+
+                return
+
+        result = self.write("df", [
+            "create-deployment",
+            "--service-crn", config.SERVICE_CRN or "<service-crn>",
+            "--flow-version-crn", flow_version,
+            "--deployment-name", self.name,
+            "--cluster-size", json.dumps({"name": CLUSTER_SIZE}),
+            "--static-node-count", NODES,
+            "--cfm-nifi-version", config.NIFI_VERSION,
+            "--auto-start-flow",
+        ], "create the deployment")
+
+        if not self.live:
+            return
+
+        crn = require(result, "create the deployment")["deploymentCrn"]
+        log(f"  [deploy] {self.name} -> {crn}; waiting for it")
+        state = self.client.wait_for_steady_state(crn, DEPLOY_DEADLINE)
+
+        if state not in STEADY_STATES:
+            raise SystemExit(f"{self.name} did not reach a steady state (last: {state}).")
+
+        self._record_deployment(crn)
+
+    def _record_deployment(self, crn: str) -> None:
+        self.state.update(deployment_crn=crn, deployed_flow_crn=self.client.deployed_flow_crn(crn))
+        self.write_state()
+
+    def terminate(self) -> bool:
+        deployment = self.state.get("deployment_crn")
+
+        if not deployment and self.live:
+            log("  [terminate] no deployment recorded")
+            return True
+
+        result = self.write("dfworkload", ["terminate-deployment", "--deployment-crn", self.deployment],
+                            "terminate the deployment")
+
+        if not self.live:
+            return True
+
+        if "error" in result:
+            return False
+
+        gone = wait_for_gone(self.client, deployment)
+
+        if gone:
+            self.state.pop("deployment_crn", None)
+            self.state.pop("deployed_flow_crn", None)
+            self.write_state()
+
+        return gone
+
+    # -- flow -----------------------------------------------------------
+
+    def flow_facts(self) -> dict:
+        if not self.live:
+            return {"state": "DRY_RUN", "flow_version_crn": None}
+
+        return self.client.flow_facts(self.deployment, self.deployed_flow)
+
+    def change_version(self, flow_version: str, strategy: str, wait_minutes: int | None = None) -> dict:
+        """Swap to `flow_version` and wait. The facts it ended on, with the CLI result."""
+
+        facts = self.flow_facts()
+
+        if self.live and is_half_applied(facts):
+            raise SystemExit(f"the deployed flow is half-way through a version change ({facts.get('detailed_state')}). "
+                             "Retry or cancel it (retry-/cancel-change-flow-version-in-deployment, or the CDF UI) "
+                             "before the next trial.")
+
+        args = [
+            "change-flow-version-in-deployment",
+            "--service-crn", config.SERVICE_CRN or "<service-crn>",
+            "--deployment-crn", self.deployment,
+            "--deployed-flow-crn", self.deployed_flow,
+            "--flow-version-crn", flow_version,
+            "--strategy", strategy,
+        ]
+
+        if strategy == "STOP_AND_PROCESS_DATA":
+            # Only valid with this strategy: the CLI refuses it with the others.
+            args += ["--wait-for-flow-to-stop-in-minutes", wait_minutes or STOP_WAIT_MINUTES]
+
+        started = self.now()
+        result = self.write("df", args, f"change the flow version ({strategy})")
+
+        if not self.live:
+            return {"result": result, "facts": {"state": "DRY_RUN", "flow_version_crn": flow_version},
+                    "started": started, "finished": started}
+
+        if "error" in result:
+            # The facts after a refused swap say what the flow is running now.
+            return {"result": result, "facts": self.flow_facts(), "started": started, "finished": self.now()}
+
+        log("  [wait] for the version change")
+        facts, events = self._wait_for_change(started)
+        log(f"  [wait] {facts.get('state')} {facts.get('detailed_state') or ''} {facts.get('message') or ''}".rstrip())
+
+        if facts.get("flow_version_crn") != flow_version:
+            log(f"  [wait] the flow runs {facts.get('flow_version_crn')}, not {flow_version}")
+
+        return {"result": result, "facts": facts, "events": events, "started": started, "finished": self.now()}
+
+    def _wait_for_change(self, started: float) -> tuple:
+        """
+        (facts, [event names]) once CDF logs the outcome of the swap sent
+        at `started`. Waits on deployment events, not on the flow's state:
+        after a failed swap the flow keeps reading FAILED_TO_CHANGE_FLOW_VERSION
+        until CDF takes up the next one, so a state poll returns on its first
+        read (round 1, T4's load swap: "failed" 17 s in, then completed).
+        """
+
+        since = (started - 5) * 1000
+        deadline = started + DEPLOY_DEADLINE
+
+        while True:
+            events = sorted((e for e in self.client.deployment_events(self.deployment, max_items=20)
+                             if (e.get("firstOccurrence") or 0) >= since),
+                            key=lambda e: e.get("firstOccurrence") or 0)
+            initiated = next((e["firstOccurrence"] for e in events
+                              if e.get("name") == "Change Flow Version Initiated"), None)
+            outcome = next((e for e in events if initiated is not None and e["firstOccurrence"] >= initiated
+                            and e.get("name") in ("Change Flow Version Completed",
+                                                  "Failed to Change Flow Version")), None)
+            facts = self.flow_facts()
+
+            if outcome and (facts.get("state") in STEADY_STATES or is_half_applied(facts)):
+                return facts, [e.get("name") for e in events]
+
+            if self.now() > deadline:
+                log("  [wait] no outcome logged before the deadline")
+                return facts, [e.get("name") for e in events]
+
+            self.client.sleep(20)
+
+    def restart(self) -> dict:
+        started = self.now()
+        result = self.write("df", ["restart-deployment", "--deployment-crn", self.deployment],
+                            "restart the deployment")
+
+        if not self.live or "error" in result:
+            return {"result": result, "facts": self.flow_facts(), "started": started, "finished": self.now()}
+
+        # describe-deployment can still read GOOD_HEALTH for a moment
+        # before the restart shows; give it time to start.
+        self.sleep(60)
+        state = self.client.wait_for_steady_state(self.deployment, DEPLOY_DEADLINE)
+
+        return {"result": result, "facts": dict(self.flow_facts(), deployment_state=state),
+                "started": started, "finished": self.now()}
+
+    def running_connections(self, facts: dict) -> list:
+        """The connections of the version the flow runs now."""
+
+        version = (facts or {}).get("flow_version_crn") or self.flow_facts().get("flow_version_crn")
+
+        return (self.state["versions"].get(version) or {}).get("connections") or []
+
+    # -- KPIs -----------------------------------------------------------
+
+    def ensure_kpis(self, connections: list) -> None:
+        """
+        queued_count and queued_bytes KPIs on `connections`. Existing KPIs
+        on components still in the flow are kept (merged_kpis); KPIs on
+        components a swap removed are dropped, or the write is refused.
+        """
+
+        if not self.live:
+            log(f"  [kpis] would configure queued_count, queued_bytes on {', '.join(connections)}")
+            return
+
+        deployment, flow = self.deployment, self.deployed_flow
+
+        for attempt in range(6):
+            ids = component_ids(kpi_metadata(self.client, deployment, flow))
+            missing = [c for c in connections if ("NIFI_CONNECTION", c) not in ids]
+
+            if not missing:
+                break
+
+            # The metadata can lag a version change by a minute or two.
+            log(f"  [kpis] no metadata yet for {', '.join(missing)}; retrying")
+            self.client.sleep(30)
+
+        else:
+            raise SystemExit(f"no KPI metadata for {', '.join(missing)} after 3 minutes.")
+
+        ours = [metrics.kpi_payload(Kpi("EXP", "connection", c, logical, alert=False),
+                                    ids[("NIFI_CONNECTION", c)])
+                for c in connections for logical in ("queued_count", "queued_bytes")]
+        read = lambda: self.client.flow_configuration(deployment, flow)  # noqa: E731
+        configuration = require(read(), "read the flow configuration")
+        present = set(ids.values())
+        existing = [k for k in configuration.get("kpis") or []
+                    if k.get("metricComponentType") not in DEPLOYMENT_SCOPES
+                    and (not k.get("componentId") or k.get("componentId") in present)]
+
+        if already_configured(existing, ours) and len(existing) == len(configuration.get("kpis") or []):
+            log("  [kpis] already configured")
+            return
+
+        require(self.write("dfworkload", [
+            "update-flow-in-deployment", "--deployment-crn", deployment, "--deployed-flow-crn", flow,
+            "--configuration-version", configuration.get("configurationVersion"),
+            "--kpis", json.dumps(merged_kpis(existing, ours)),
+        ], "configure KPIs"), "configure KPIs")
+        log("  [kpis] waiting for kpisDirty=false")
+        wait_for_clean(self.client, read)
+
+    def gauges(self, connections: list, since: float) -> dict:
+        """{connection: {"queued_count", "queued_bytes", "at"}}; None for no sample newer than `since`."""
+
+        charts = self.client.metric_charts(self.deployment, self.deployed_flow, system=False)["charts"]
+        out = {}
+
+        for name in connections:
+            row = {}
+
+            for logical in ("queued_count", "queued_bytes"):
+                sample = metrics.latest_sample(metrics.find_chart(charts, "connection", name, logical))
+                fresh = sample is not None and sample[0] >= since
+                row[logical] = sample[1] if fresh else None
+                row.setdefault("at", sample[0] if sample else None)
+
+            out[name] = row
+
+        return out
+
+    def settle(self, connections: list, since: float, minutes: float, until=None) -> list:
+        """
+        Read the gauges every minute until two readings in a row give the
+        same total (and `until(total)` holds, when given) or `minutes` pass.
+        """
+
+        if not self.live:
+            log(f"  [read] would read queued_count on {', '.join(connections)} until it holds still")
+            return []
+
+        readings, started = [], self.now()
+
+        while True:
+            reading = self.gauges(connections, since)
+            counts = [row["queued_count"] for row in reading.values()]
+            total = None if not counts or None in counts else round(sum(counts))
+            readings.append({"at": self.now(), "total": total, "connections": reading})
+            log(f"  [read] total {total if total is not None else '(no fresh sample)'}  "
+                + "  ".join(f"{c}={r['queued_count']}" for c, r in reading.items()))
+
+            steady = len(readings) > 1 and total is not None and total == readings[-2]["total"]
+
+            if steady and (until is None or until(total)):
+                return readings
+
+            if self.now() - started > minutes * 60:
+                log("  [read] did not settle in time")
+                return readings
+
+            self.client.sleep(READ_EVERY_SECONDS)
+
+    def evidence(self) -> dict:
+        if not self.live:
+            return {}
+
+        return {"events": self.client.deployment_events(self.deployment, max_items=50),
+                "alerts": self.client.active_alerts(self.deployment),
+                "deployment": self.client.deployment_facts(self.deployment)}
+
+
+# ---------------------------------------------------------------------
+# A trial
+# ---------------------------------------------------------------------
+
+
+def run_trial(lab: Lab, trial: str, n: int, lead: float, settle: float) -> dict:
+    """
+    One trial of `lab.suite`:
+
+    1. Load: swap to a fresh load version whose batch of `n` fires in
+       `lead` minutes, with STOP_AND_EMPTY_QUEUES so the trial before
+       leaves nothing behind.
+    2. Fill: wait for the batch and for the KPIs to show all of it.
+    3. Redeploy the trial's way.
+    4. Read the queues on whichever version runs, until the total holds.
+    """
+
+    suite = lab.suite
+    spec = suite.TRIALS[trial]
+    # A dry run overwrites its flows; a live one keeps each, as imported.
+    stamp = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime()) if lab.live else "dry-run"
+    record = {"suite": suite.SUITE, "trial": trial, "mechanism": spec.mechanism, "strategy": spec.strategy,
+              "fix": spec.fix, "wait_minutes": spec.wait_minutes, "n": n, "started": stamp, "live": lab.live,
+              "environment": config.ENV_LABEL, "nifi_version": config.NIFI_VERSION}
+    log(f"\n=== {suite.SUITE} {trial}: {spec.mechanism} {spec.strategy or ''} {spec.fix or ''} ===")
+
+    if lab.live and not lab.state.get("deployment_crn"):
+        raise SystemExit("no deployment recorded; run `provision --live` first.")
+
+    # 1. Load.
+    fire = lab.now() + lead * 60
+    load = suite.build("load", fire, n)
+    path = write_definition(os.path.join(lab.flows_dir, f"{trial}-{stamp}-load.json"), load)
+    load_version = lab.import_version(path, "load", connections_of(load), f"{trial} load: {n} at {cron_at(fire)}")
+    swap = lab.change_version(load_version, "STOP_AND_EMPTY_QUEUES")
+
+    # After a refused swap, CDF's next one applied the refused version and
+    # reported it complete (round 1, T4 and T5); the one after that landed.
+    if lab.live and swap["facts"].get("flow_version_crn") != load_version:
+        record["stale_load_swap"] = swap
+        log("  [load] CDF applied an earlier version; sending the load swap again")
+        swap = lab.change_version(load_version, "STOP_AND_EMPTY_QUEUES")
+
+    record.update(fire=fire, cron=cron_at(fire), load_version=load_version, load_swap=swap)
+
+    if lab.live and swap["facts"].get("flow_version_crn") != load_version:
+        record["verdict"] = (f"aborted: the load version did not apply (the flow runs "
+                             f"{swap['facts'].get('flow_version_crn')}, {swap['facts'].get('detailed_state')})")
+        return record
+
+    lab.ensure_kpis(connections_of(load))
+
+    # Empty before the batch, read only until a minute before it is due.
+    record["empty"] = lab.settle(connections_of(load), lab.now(), max(0.0, (fire - lab.now() - 60) / 60),
+                                 until=lambda total: total == 0)
+
+    if lab.live and lab.now() > fire:
+        record["verdict"] = f"aborted: the load swap finished after the batch minute; rerun with --lead above {lead}"
+        return record
+
+    if lab.live and (not record["empty"] or record["empty"][-1]["total"] != 0):
+        record["verdict"] = "aborted: the queues were not empty before the batch (see record.empty)"
+        return record
+
+    # 2. Fill.
+    if lab.live:
+        log(f"  [fill] batch of {n} due at {time.strftime('%H:%M', time.gmtime(fire))} UTC")
+        lab.sleep(max(0.0, fire - lab.now()) + 30)
+
+    record["before"] = lab.settle(connections_of(load), fire + 60, settle, until=lambda total: total == n)
+
+    if lab.live and (not record["before"] or record["before"][-1]["total"] != n):
+        record["verdict"] = "aborted: the batch never showed in full (is the NiFi clock UTC? see record.before)"
+        return record
+
+    # 3. Redeploy.
+    fix_version = ""
+
+    if spec.fix:
+        definition = suite.build(spec.fix, fire, n)
+        record["id_diff"] = id_diff(load, definition)
+        path = write_definition(os.path.join(lab.flows_dir, f"{trial}-{stamp}-{spec.fix}.json"), definition)
+        fix_version = lab.import_version(path, spec.fix, connections_of(definition), f"{trial} fix {spec.fix}")
+        record["fix_version"] = fix_version
+
+    if spec.mechanism == "change":
+        outcome = lab.change_version(fix_version, spec.strategy, spec.wait_minutes)
+
+    elif spec.mechanism == "restart":
+        outcome = lab.restart()
+
+    else:
+        started = lab.now()
+
+        if not lab.terminate():
+            record["verdict"] = "aborted: the deployment did not terminate"
+            return record
+
+        lab.create_deployment(fix_version)
+        outcome = {"facts": lab.flow_facts(), "started": started, "finished": lab.now(),
+                   "deployment_crn": lab.state.get("deployment_crn")}
+
+    record["redeploy"] = outcome
+    facts = outcome["facts"]
+    record["applied"] = (facts.get("flow_version_crn") == fix_version) if spec.fix else True
+
+    # 4. Read what is left.
+    connections = (lab.running_connections(facts) if lab.live
+                   else connections_of(suite.build(spec.fix or "load", fire, n)))
+    lab.ensure_kpis(connections)
+    record["after"] = lab.settle(connections, outcome["finished"] + 60, settle)
+    record["evidence"] = lab.evidence()
+    record["verdict"] = verdict(record)
+    log(f"  [verdict] {record['verdict']}")
+
+    return record
+
+
+def verdict(record: dict) -> str:
+    if not record.get("live"):
+        return "dry run"
+
+    total = (record.get("after") or [{}])[-1].get("total")
+    n = record["n"]
+
+    if total is None:
+        counted = "not counted (no fresh KPI sample)"
+
+    elif total == n:
+        counted = f"preserved ({total}/{n})"
+
+    elif total < n:
+        counted = f"LOST {n - total} of {n}"
+
+    else:
+        counted = f"duplicated: {total} for {n}"
+
+    if not record.get("applied"):
+        facts = (record.get("redeploy") or {}).get("facts") or {}
+        error = ((record.get("redeploy") or {}).get("result") or {}).get("error")
+        why = error or f"{facts.get('state')} {facts.get('detailed_state') or ''}".strip()
+
+        return f"change not applied ({why}); {counted}"
+
+    return counted

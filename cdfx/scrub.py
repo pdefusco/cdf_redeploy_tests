@@ -1,0 +1,75 @@
+"""
+Make a run record safe for a public repo.
+
+Raw records (out/) carry the CDP account id inside every CRN, and the
+deployment events and facts can carry hostnames, IP addresses and the
+user's email. `scrub` replaces them; `leaks` finds any that are left,
+and tests/test_scrub.py runs it over everything under results/.
+
+    crn:cdp:df:us-west-1:<36-char account id>:...   -> crn:cdp:df:us-west-1:<account>:...
+    10.1.2.3                                         -> <ip>
+    someone@example.com                              -> <email>
+    *.cloudera.site, *.amazonaws.com                 -> <host>
+
+NiFi versions such as 2.6.0.4.12.0.2-1 have more than four parts and are
+left alone. Anything else to hide goes in CDFX_SCRUB_EXTRA (comma
+separated), each replaced by <redacted>.
+"""
+
+import json
+import os
+import re
+
+ACCOUNT = re.compile(r"(crn:cdp:[a-z0-9-]+:[a-z0-9-]+:)[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
+IP = re.compile(r"(?<![\w.])\d{1,3}(?:\.\d{1,3}){3}(?![\w.-])")
+EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
+HOST = re.compile(r"\b[\w-]+(?:\.[\w-]+)*\.(?:cloudera\.site|amazonaws\.com|cloudera\.com\.internal)\b")
+
+
+def _extra() -> tuple:
+    return tuple(item.strip() for item in os.environ.get("CDFX_SCRUB_EXTRA", "").split(",") if item.strip())
+
+
+def scrub_text(text: str) -> str:
+    text = ACCOUNT.sub(r"\1<account>", text)
+    text = EMAIL.sub("<email>", text)
+    text = HOST.sub("<host>", text)
+    text = IP.sub("<ip>", text)
+
+    for item in _extra():
+        text = text.replace(item, "<redacted>")
+
+    return text
+
+
+def scrub(value):
+    """`value` (any JSON) with every string scrubbed, keys included."""
+
+    if isinstance(value, dict):
+        return {scrub_text(k): scrub(v) for k, v in value.items()}
+
+    if isinstance(value, list):
+        return [scrub(v) for v in value]
+
+    if isinstance(value, str):
+        return scrub_text(value)
+
+    return value
+
+
+def leaks(text: str) -> list:
+    """What in `text` scrub would still replace; [] when it is clean."""
+
+    found = [m.group(0) for pattern in (ACCOUNT, EMAIL, HOST, IP) for m in pattern.finditer(text)]
+
+    return found + [item for item in _extra() if item in text]
+
+
+def write_scrubbed(path: str, value) -> str:
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+
+    with open(path, "w") as handle:
+        json.dump(scrub(value), handle, indent=2, sort_keys=True, default=str)
+        handle.write("\n")
+
+    return path

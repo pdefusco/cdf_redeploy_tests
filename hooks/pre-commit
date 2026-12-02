@@ -1,0 +1,26 @@
+#!/bin/sh
+# Refuse a commit whose staged files hold an account id, IP, email or tenant
+# hostname (cdfx/scrub.py). Enable once per clone:
+#     git config core.hooksPath hooks
+
+cd "$(git rev-parse --show-toplevel)" || exit 1
+PYTHON=.venv/bin/python
+[ -x "$PYTHON" ] || PYTHON=python3
+
+git diff --cached --name-only --diff-filter=ACM -z | "$PYTHON" -c '
+import subprocess, sys
+from cdfx.scrub import leaks
+
+bad = 0
+for path in sys.stdin.read().split("\0"):
+    if not path or path.startswith(("tests/", "cdfx/scrub.py")):
+        continue
+    staged = subprocess.run(["git", "show", ":" + path], capture_output=True).stdout.decode("utf-8", "replace")
+    found = leaks(staged)
+    if found:
+        bad += 1
+        print(f"pre-commit: {path}: {sorted(set(found))[:5]}", file=sys.stderr)
+if bad:
+    print("pre-commit: scrub these (cdfx/scrub.py) before committing.", file=sys.stderr)
+    sys.exit(1)
+'

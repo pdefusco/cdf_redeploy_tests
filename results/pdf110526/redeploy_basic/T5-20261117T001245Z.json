@@ -1,0 +1,52 @@
+{
+  "cron": "0 24 0 17 11 ?",
+  "environment": "pdf110526",
+  "fire": 1794875085.230149,
+  "fix": "F1",
+  "live": true,
+  "load_swap": {
+    "events": [
+      "Change Flow Version Initiated",
+      "Change Flow Version Completed"
+    ],
+    "facts": {
+      "crn": "crn:cdp:df:us-west-1:<account>:deployedFlow:0890072d-05e9-4ab3-9527-a0622252957e/13ae1dde-e65e-469f-a22e-f5af149b4912",
+      "detailed_state": "GOOD_HEALTH",
+      "error": null,
+      "flow_version": 10,
+      "flow_version_crn": "crn:cdp:df:us-west-1:<account>:flow:nfh-exp-inflight/v.10",
+      "message": "Change flow version is complete.",
+      "state": "GOOD_HEALTH",
+      "valid_actions": []
+    },
+    "finished": 1794874420.6119292,
+    "result": {
+      "argv": [
+        "df",
+        "change-flow-version-in-deployment",
+        "--service-crn",
+        "crn:cdp:df:us-west-1:<account>:service:0890072d-05e9-4ab3-9527-a0622252957e",
+        "--deployment-crn",
+        "crn:cdp:df:us-west-1:<account>:deployment:0890072d-05e9-4ab3-9527-a0622252957e/fd0ccd6e-0060-49f0-a2fb-0d6ec69bba8c",
+        "--deployed-flow-crn",
+        "crn:cdp:df:us-west-1:<account>:deployedFlow:0890072d-05e9-4ab3-9527-a0622252957e/13ae1dde-e65e-469f-a22e-f5af149b4912",
+        "--flow-version-crn",
+        "crn:cdp:df:us-west-1:<account>:flow:nfh-exp-inflight/v.11",
+        "--strategy",
+        "STOP_AND_EMPTY_QUEUES"
+      ],
+      "crn": "crn:cdp:df:us-west-1:<account>:deployedFlow:0890072d-05e9-4ab3-9527-a0622252957e/13ae1dde-e65e-469f-a22e-f5af149b4912"
+    },
+    "started": 1794874367.692184
+  },
+  "load_version": "crn:cdp:df:us-west-1:<account>:flow:nfh-exp-inflight/v.11",
+  "mechanism": "change",
+  "n": 1000,
+  "round": 1,
+  "source": "cai_langgraph_nifi_self_healing_pipeline experiments/inflight_redeploy.py, deployment nfh-exp-inflight",
+  "started": "20261117T001245Z",
+  "strategy": "STOP_AND_PROCESS_DATA",
+  "suite": "redeploy_basic",
+  "trial": "T5",
+  "verdict": "aborted: the load version did not apply (the flow runs crn:cdp:df:us-west-1:<account>:flow:nfh-exp-inflight/v.10, GOOD_HEALTH)"
+}
