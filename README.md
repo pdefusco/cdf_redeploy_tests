@@ -80,17 +80,31 @@ Tests run against `pdf1130-cdp-env` (CDP Sandbox). The workload API (`cdp dfwork
 load balancer. A public load balancer limited to your IP lets the laptop reach it:
 
 ```
-MYIP=$(curl -s https://ifconfig.me)
+MYIP=$(curl -4 -s https://ifconfig.me)          # -4: an IPv6 address here gives the wrong allowlist
 ENV_CRN=$(cdp environments describe-environment --environment-name pdf1130-cdp-env | jq -r .environment.crn)
+cdp environments describe-environment --environment-name pdf1130-cdp-env | jq -r '.environment.network.subnetIds[]'
 cdp df enable-service --environment-crn "$ENV_CRN" \
   --min-k8s-node-count 3 --max-k8s-node-count 10 \
   --use-public-load-balancer \
+  --cluster-subnets subnet-AAA subnet-BBB subnet-CCC \
+  --load-balancer-subnets subnet-AAA subnet-BBB subnet-CCC \
   --load-balancer-authorized-ip-ranges "$MYIP/32" \
   --kube-api-authorized-ip-ranges "$MYIP/32"
 cdp df list-services          # wait for GOOD_HEALTH, note the service CRN
 ```
 
-If your IP changes, update the allowlist with `cdp df update-service`.
+Replace `subnet-AAA ...` with the ids the second command prints, written out one by one. Without both subnet
+options the call fails with "Both Worker Node and Load Balancer subnets must be selected". Don't put the ids in a
+variable: zsh passes `$SUBNETS` as one argument, and the call fails again.
+
+If your IP changes, update the allowlist:
+
+```
+cdp df update-service --service-crn <service crn> \
+  --min-k8s-node-count 3 --max-k8s-node-count 10 \
+  --load-balancer-authorized-ip-ranges "$MYIP/32" \
+  --kube-api-authorized-ip-ranges "$MYIP/32"
+```
 
 ### Configure
 
