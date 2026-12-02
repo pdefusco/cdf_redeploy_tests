@@ -1,0 +1,550 @@
+{
+  "after": [
+    {
+      "at": 1796252718.381906,
+      "connections": {
+        "exp-held": {
+          "at": 1796252700.0,
+          "queued_bytes": null,
+          "queued_count": null
+        },
+        "exp-staged": {
+          "at": 1796252700.0,
+          "queued_bytes": null,
+          "queued_count": null
+        }
+      },
+      "total": null
+    },
+    {
+      "at": 1796252779.50548,
+      "connections": {
+        "exp-held": {
+          "at": 1796252700.0,
+          "queued_bytes": null,
+          "queued_count": null
+        },
+        "exp-staged": {
+          "at": 1796252700.0,
+          "queued_bytes": null,
+          "queued_count": null
+        }
+      },
+      "total": null
+    },
+    {
+      "at": 1796252840.664924,
+      "connections": {
+        "exp-held": {
+          "at": 1796252760.0,
+          "queued_bytes": null,
+          "queued_count": null
+        },
+        "exp-staged": {
+          "at": 1796252760.0,
+          "queued_bytes": null,
+          "queued_count": null
+        }
+      },
+      "total": null
+    },
+    {
+      "at": 1796252901.750477,
+      "connections": {
+        "exp-held": {
+          "at": 1796252820.0,
+          "queued_bytes": 1024.0,
+          "queued_count": 1.0
+        },
+        "exp-staged": {
+          "at": 1796252820.0,
+          "queued_bytes": 1022976.0,
+          "queued_count": 999.0
+        }
+      },
+      "total": 1000
+    },
+    {
+      "at": 1796252962.9113238,
+      "connections": {
+        "exp-held": {
+          "at": 1796252880.0,
+          "queued_bytes": 1024.0,
+          "queued_count": 1.0
+        },
+        "exp-staged": {
+          "at": 1796252880.0,
+          "queued_bytes": 1022976.0,
+          "queued_count": 999.0
+        }
+      },
+      "total": 1000
+    }
+  ],
+  "applied": false,
+  "before": [
+    {
+      "at": 1796252390.216896,
+      "connections": {
+        "exp-held": {
+          "at": 1796252340.0,
+          "queued_bytes": null,
+          "queued_count": null
+        },
+        "exp-staged": {
+          "at": 1796252340.0,
+          "queued_bytes": null,
+          "queued_count": null
+        }
+      },
+      "total": null
+    },
+    {
+      "at": 1796252451.412729,
+      "connections": {
+        "exp-held": {
+          "at": 1796252400.0,
+          "queued_bytes": null,
+          "queued_count": null
+        },
+        "exp-staged": {
+          "at": 1796252400.0,
+          "queued_bytes": null,
+          "queued_count": null
+        }
+      },
+      "total": null
+    },
+    {
+      "at": 1796252512.6082282,
+      "connections": {
+        "exp-held": {
+          "at": 1796252460.0,
+          "queued_bytes": 1024.0,
+          "queued_count": 1.0
+        },
+        "exp-staged": {
+          "at": 1796252460.0,
+          "queued_bytes": 1022976.0,
+          "queued_count": 999.0
+        }
+      },
+      "total": 1000
+    },
+    {
+      "at": 1796252573.707529,
+      "connections": {
+        "exp-held": {
+          "at": 1796252520.0,
+          "queued_bytes": 1024.0,
+          "queued_count": 1.0
+        },
+        "exp-staged": {
+          "at": 1796252520.0,
+          "queued_bytes": 1022976.0,
+          "queued_count": 999.0
+        }
+      },
+      "total": 1000
+    }
+  ],
+  "cron": "0 59 22 2 12 ?",
+  "empty": [
+    {
+      "at": 1796251718.058049,
+      "connections": {
+        "exp-held": {
+          "at": 1796251620.0,
+          "queued_bytes": null,
+          "queued_count": null
+        },
+        "exp-staged": {
+          "at": 1796251620.0,
+          "queued_bytes": null,
+          "queued_count": null
+        }
+      },
+      "total": null
+    },
+    {
+      "at": 1796251779.169572,
+      "connections": {
+        "exp-held": {
+          "at": 1796251680.0,
+          "queued_bytes": null,
+          "queued_count": null
+        },
+        "exp-staged": {
+          "at": 1796251680.0,
+          "queued_bytes": null,
+          "queued_count": null
+        }
+      },
+      "total": null
+    },
+    {
+      "at": 1796251840.26405,
+      "connections": {
+        "exp-held": {
+          "at": 1796251740.0,
+          "queued_bytes": 0.0,
+          "queued_count": 0.0
+        },
+        "exp-staged": {
+          "at": 1796251740.0,
+          "queued_bytes": 0.0,
+          "queued_count": 0.0
+        }
+      },
+      "total": 0
+    },
+    {
+      "at": 1796251901.4381251,
+      "connections": {
+        "exp-held": {
+          "at": 1796251800.0,
+          "queued_bytes": 0.0,
+          "queued_count": 0.0
+        },
+        "exp-staged": {
+          "at": 1796251800.0,
+          "queued_bytes": 0.0,
+          "queued_count": 0.0
+        }
+      },
+      "total": 0
+    }
+  ],
+  "environment": "pdf1130",
+  "evidence": {
+    "alerts": [],
+    "deployment": {
+      "alerts": {
+        "error": 0,
+        "info": 0,
+        "warning": 0
+      },
+      "cluster_size": "EXTRA_SMALL",
+      "error": null,
+      "flow_crn": "crn:cdp:df:us-west-1:<account>:flow:cdfx-wait_timeout",
+      "flow_version": 2,
+      "flow_version_crn": "crn:cdp:df:us-west-1:<account>:flow:cdfx-wait_timeout/v.2",
+      "name": "cdfx-wait_timeout",
+      "node_count": 1,
+      "state": "GOOD_HEALTH",
+      "updated": 1796252692291
+    },
+    "events": [
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYED_FLOW/532e2d79-4b7a-413d-911a-50e39523968d/d94833c1-528e-489a-94c4-5fe1628fd637",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796252657164,
+        "name": "Failed to Change Flow Version",
+        "severity": "ERROR"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYED_FLOW/532e2d79-4b7a-413d-911a-50e39523968d/c2afa7fa-5faa-4171-91e6-5aab3cf9fe34",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796252590278,
+        "name": "Change Flow Version Initiated",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYED_FLOW/532e2d79-4b7a-413d-911a-50e39523968d/b1b10605-51ae-4b24-b1a4-a4f43b28540f",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796251684837,
+        "name": "Change Flow Version Completed",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYED_FLOW/532e2d79-4b7a-413d-911a-50e39523968d/79f962f7-e14d-4b30-8ce5-9ea24d0c9641",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796251646541,
+        "name": "Change Flow Version Initiated",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYED_FLOW/532e2d79-4b7a-413d-911a-50e39523968d/7523ba2f-07c7-445a-b41f-15ebd4d27f27",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796251638732,
+        "name": "Deployed Flow Update Successful",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYED_FLOW/532e2d79-4b7a-413d-911a-50e39523968d/9c5bc3a4-3deb-47a8-84a2-a5b984839c84",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796251638586,
+        "name": "Alert Rules Updated",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYED_FLOW/532e2d79-4b7a-413d-911a-50e39523968d/cd9f4bd7-0044-446d-bc3c-4776fe2284bd",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796251637819,
+        "name": "Updating Alert Rules",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYED_FLOW/532e2d79-4b7a-413d-911a-50e39523968d/77e7666d-894d-4a27-842c-cb63e8e4f3d3",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796251637524,
+        "name": "Deployed Flow Update Initiated",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYMENT/63e76d81-daf9-488f-8a9c-8b24af732c8d/e026799f-184f-4202-b31a-a63518c97abf",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796251597503,
+        "name": "Deployment Successful",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYMENT/63e76d81-daf9-488f-8a9c-8b24af732c8d/923621d9-4740-490c-bbd0-1b55ee467818",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796251597361,
+        "name": "KPI Alert Rules Activated",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYMENT/63e76d81-daf9-488f-8a9c-8b24af732c8d/0cb5f375-7286-4f73-91ca-cac16eb1d272",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796251597197,
+        "name": "Activating KPI Alert Rules",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYMENT/63e76d81-daf9-488f-8a9c-8b24af732c8d/f59868b1-cbfb-456c-8440-76f823f7c965",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796251597130,
+        "name": "Default Alert Rules Activated",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYMENT/63e76d81-daf9-488f-8a9c-8b24af732c8d/5e42c8bd-da11-40a9-8ac5-56fadb12015b",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796251596893,
+        "name": "Activating Default Alert Rules",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYED_FLOW/532e2d79-4b7a-413d-911a-50e39523968d/e8a012ce-cbdd-4e26-abe4-f34b69b745a2",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796251596750,
+        "name": "New Deployed Flow Successful",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYED_FLOW/532e2d79-4b7a-413d-911a-50e39523968d/61759871-3484-4fe3-bbbf-cb62b5c820af",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796251596475,
+        "name": "NiFi Flow Started",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYED_FLOW/532e2d79-4b7a-413d-911a-50e39523968d/9a744ad4-1229-480f-9363-a9ed4a220a0a",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796251596275,
+        "name": "KPI Alert Rules Activated",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYED_FLOW/532e2d79-4b7a-413d-911a-50e39523968d/b333760b-5bb2-4abe-9eef-01a835596939",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796251596129,
+        "name": "Activating KPI Alert Rules",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYED_FLOW/532e2d79-4b7a-413d-911a-50e39523968d/b00c26c2-7784-4a9c-9df5-4fe34ec0f312",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796251592322,
+        "name": "Starting NiFi Flow",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYED_FLOW/532e2d79-4b7a-413d-911a-50e39523968d/3d253805-bf4a-4463-8734-44d0748070da",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796251592183,
+        "name": "NiFi Flow Imported",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYED_FLOW/532e2d79-4b7a-413d-911a-50e39523968d/d80179c5-dabc-46d5-9cfe-e6913f5a1de5",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796251584422,
+        "name": "Importing NiFi Flow",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYED_FLOW/532e2d79-4b7a-413d-911a-50e39523968d/e09add30-009a-43cd-8ab5-634c7a5eb990",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796251583941,
+        "name": "New Deployed Flow Initiated",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYMENT/63e76d81-daf9-488f-8a9c-8b24af732c8d/a8a42288-9316-40b2-8a90-83e499e7692e",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796251582949,
+        "name": "Preparing to deploy NiFi flow definition",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYMENT/63e76d81-daf9-488f-8a9c-8b24af732c8d/d725a0c3-8c74-4fa5-81d1-cba65338fdf5",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796251582881,
+        "name": "NiFi Cluster Provisioned",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYMENT/63e76d81-daf9-488f-8a9c-8b24af732c8d/c41ec192-66c3-489d-90d9-3ea6fc951a5a",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796251415291,
+        "name": "Provisioning NiFi Cluster",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYMENT/63e76d81-daf9-488f-8a9c-8b24af732c8d/3bf118f9-a5d5-4ed4-a9b0-fdb67d22c8be",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796251414851,
+        "name": "Deployment Initiated",
+        "severity": "INFO"
+      }
+    ]
+  },
+  "fire": 1796252358.9040918,
+  "fix": "F1",
+  "fix_version": "crn:cdp:df:us-west-1:<account>:flow:cdfx-wait_timeout/v.3",
+  "id_diff": {
+    "added": [],
+    "kept": [
+      "connection exp-held -> EXP Park",
+      "connection exp-staged -> EXP Stage",
+      "processor EXP Park",
+      "processor EXP Source",
+      "processor EXP Stage"
+    ],
+    "removed": []
+  },
+  "live": true,
+  "load": "load",
+  "load_swap": {
+    "during": [],
+    "events": [
+      "Deployed Flow Update Initiated",
+      "Updating Alert Rules",
+      "Alert Rules Updated",
+      "Deployed Flow Update Successful",
+      "Change Flow Version Initiated",
+      "Change Flow Version Completed"
+    ],
+    "facts": {
+      "crn": "crn:cdp:df:us-west-1:<account>:deployedFlow:bd870233-2abe-40c3-9cd9-d7bcdae76960/532e2d79-4b7a-413d-911a-50e39523968d",
+      "detailed_state": "GOOD_HEALTH",
+      "error": null,
+      "flow_version": 2,
+      "flow_version_crn": "crn:cdp:df:us-west-1:<account>:flow:cdfx-wait_timeout/v.2",
+      "message": "Change flow version is complete.",
+      "state": "GOOD_HEALTH",
+      "valid_actions": []
+    },
+    "finished": 1796251713.1196291,
+    "result": {
+      "argv": [
+        "df",
+        "change-flow-version-in-deployment",
+        "--service-crn",
+        "crn:cdp:df:us-west-1:<account>:service:bd870233-2abe-40c3-9cd9-d7bcdae76960",
+        "--deployment-crn",
+        "crn:cdp:df:us-west-1:<account>:deployment:bd870233-2abe-40c3-9cd9-d7bcdae76960/63e76d81-daf9-488f-8a9c-8b24af732c8d",
+        "--deployed-flow-crn",
+        "crn:cdp:df:us-west-1:<account>:deployedFlow:bd870233-2abe-40c3-9cd9-d7bcdae76960/532e2d79-4b7a-413d-911a-50e39523968d",
+        "--flow-version-crn",
+        "crn:cdp:df:us-west-1:<account>:flow:cdfx-wait_timeout/v.2",
+        "--strategy",
+        "STOP_AND_EMPTY_QUEUES"
+      ],
+      "crn": "crn:cdp:df:us-west-1:<account>:deployedFlow:bd870233-2abe-40c3-9cd9-d7bcdae76960/532e2d79-4b7a-413d-911a-50e39523968d"
+    },
+    "started": 1796251641.593375
+  },
+  "load_version": "crn:cdp:df:us-west-1:<account>:flow:cdfx-wait_timeout/v.2",
+  "mechanism": "change",
+  "n": 1000,
+  "nifi_version": "2.6.0.4.12.0.2-1",
+  "redeploy": {
+    "during": [
+      {
+        "at": 1796252592.346176,
+        "connections": {
+          "exp-held": {
+            "at": 1796252580.0,
+            "queued_bytes": 1024.0,
+            "queued_count": 1.0
+          },
+          "exp-staged": {
+            "at": 1796252580.0,
+            "queued_bytes": 1022976.0,
+            "queued_count": 999.0
+          }
+        }
+      },
+      {
+        "at": 1796252657.294702,
+        "connections": {
+          "exp-held": {
+            "at": 1796252640.0,
+            "queued_bytes": 1024.0,
+            "queued_count": 1.0
+          },
+          "exp-staged": {
+            "at": 1796252640.0,
+            "queued_bytes": 1022976.0,
+            "queued_count": 999.0
+          }
+        }
+      }
+    ],
+    "events": [
+      "Change Flow Version Initiated",
+      "Failed to Change Flow Version"
+    ],
+    "facts": {
+      "crn": "crn:cdp:df:us-west-1:<account>:deployedFlow:bd870233-2abe-40c3-9cd9-d7bcdae76960/532e2d79-4b7a-413d-911a-50e39523968d",
+      "detailed_state": "FAILED_TO_PREPARE_FOR_CHANGE_FLOW_VERSION",
+      "error": null,
+      "flow_version": 2,
+      "flow_version_crn": "crn:cdp:df:us-west-1:<account>:flow:cdfx-wait_timeout/v.2",
+      "message": "Failed to Change Flow Version: Activity 'StopFlowActivities::waitUntilNoFlowFilesQueued' will be retried due to ['NiFi still has 1000 queued flow file(s) in deployed flow with name [cdfx-wait_timeout], waiting...'].",
+      "state": "BAD_HEALTH",
+      "valid_actions": []
+    },
+    "finished": 1796252708.615255,
+    "result": {
+      "argv": [
+        "df",
+        "change-flow-version-in-deployment",
+        "--service-crn",
+        "crn:cdp:df:us-west-1:<account>:service:bd870233-2abe-40c3-9cd9-d7bcdae76960",
+        "--deployment-crn",
+        "crn:cdp:df:us-west-1:<account>:deployment:bd870233-2abe-40c3-9cd9-d7bcdae76960/63e76d81-daf9-488f-8a9c-8b24af732c8d",
+        "--deployed-flow-crn",
+        "crn:cdp:df:us-west-1:<account>:deployedFlow:bd870233-2abe-40c3-9cd9-d7bcdae76960/532e2d79-4b7a-413d-911a-50e39523968d",
+        "--flow-version-crn",
+        "crn:cdp:df:us-west-1:<account>:flow:cdfx-wait_timeout/v.3",
+        "--strategy",
+        "STOP_AND_PROCESS_DATA",
+        "--wait-for-flow-to-stop-in-minutes",
+        "1"
+      ],
+      "crn": "crn:cdp:df:us-west-1:<account>:deployedFlow:bd870233-2abe-40c3-9cd9-d7bcdae76960/532e2d79-4b7a-413d-911a-50e39523968d"
+    },
+    "started": 1796252576.4768782
+  },
+  "started": "20261202T224718Z",
+  "strategy": "STOP_AND_PROCESS_DATA",
+  "suite": "wait_timeout",
+  "trial": "W1",
+  "verdict": "change not applied (BAD_HEALTH FAILED_TO_PREPARE_FOR_CHANGE_FLOW_VERSION); preserved (1000/1000); the swap took 2.2 min (wait 1)",
+  "wait_minutes": 1
+}
