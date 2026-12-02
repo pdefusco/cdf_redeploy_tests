@@ -12,7 +12,7 @@ what a redeploy does to FlowFiles already queued.
 | Id | Question | Redeploy | Fix | Status | Latest outcome | Runs |
 |---|---|---|---|---|---|---|
 | T1 | A fix that only changes a processor's settings: is the queued batch kept? | change ONLY_RESTART_AFFECTED_COMPONENTS | F1 | ran | **preserved (1000/1000)**; before 1000, after 1000; CDF: GOOD_HEALTH (pdf1130, 2026-12-02) | 2 |
-| T2 | A fix that repoints the queued connection to a new processor: is the batch kept? | change ONLY_RESTART_AFFECTED_COMPONENTS | F2 | ran | **preserved (1000/1000)**; before 1000, after 1000; CDF: GOOD_HEALTH (round 1, pdf110526, 2026-11-16) | 1 |
+| T2 | A fix that repoints the queued connection to a new processor: is the batch kept? | change ONLY_RESTART_AFFECTED_COMPONENTS | F2 | ran | **preserved (1000/1000)**; before 1000, after 1000; CDF: GOOD_HEALTH (pdf1130, 2026-12-02) | 2 |
 | T3 | A fix that deletes the queued connection: kept, dropped or refused? | change ONLY_RESTART_AFFECTED_COMPONENTS | F3 | ran | **change not applied (BAD_HEALTH FAILED_TO_CHANGE_FLOW_VERSION); preserved (1000/1000)**; before 1000, after 1000; CDF: BAD_HEALTH FAILED_TO_CHANGE_FLOW_VERSION (round 1, pdf110526, 2026-11-16) | 1 |
 | T4 | A rebuilt flow, every queued component replaced: kept, dropped or refused? | change ONLY_RESTART_AFFECTED_COMPONENTS | F4 | ran | **change not applied (BAD_HEALTH FAILED_TO_CHANGE_FLOW_VERSION); preserved (1000/1000)**; before 1000, after 1000; CDF: BAD_HEALTH FAILED_TO_CHANGE_FLOW_VERSION (round 1, pdf110526, 2026-11-16) | 1 |
 | T5 | The default strategy with a queue that cannot drain in the wait (5 min). | change STOP_AND_PROCESS_DATA | F1 | ran | **aborted: the load version did not apply (the flow runs v.10, GOOD_HEALTH)**; before None, after None (round 1, pdf110526, 2026-11-17) | 1 |
@@ -28,7 +28,7 @@ what STOP_AND_PROCESS_DATA does when its wait runs out.
 | Id | Question | Redeploy | Fix | Status | Latest outcome | Runs |
 |---|---|---|---|---|---|---|
 | W1 | The wait runs out on a queue that cannot drain (wait 1 min): refused, forced through with the queue kept, forced through with it emptied, or left half-applied? | change STOP_AND_PROCESS_DATA (wait 1 min) | F1 | ran | **change not applied (BAD_HEALTH FAILED_TO_PREPARE_FOR_CHANGE_FLOW_VERSION); preserved (1000/1000); the swap took 2.2 min (wait 1)**; before 1000, after 1000; CDF: BAD_HEALTH FAILED_TO_PREPARE_FOR_CHANGE_FLOW_VERSION (pdf1130, 2026-12-02) | 1 |
-| W2 | A queue that drains in 10 min, wait 15 min: does CDF swap once it is empty, or does it also wait for exp-held, which can never drain? | change STOP_AND_PROCESS_DATA (wait 15 min), batch in load-draining | F1 | not run |  | 0 |
+| W2 | A queue that drains in 10 min, wait 15 min: does CDF swap once it is empty, or does it also wait for exp-held, which can never drain? | change STOP_AND_PROCESS_DATA (wait 15 min), batch in load-draining | F1 | ran | **change not applied (BAD_HEALTH FAILED_TO_PREPARE_FOR_CHANGE_FLOW_VERSION); preserved (1000/1000); the swap took 17.0 min (wait 15)**; before 1000, after 1000; CDF: BAD_HEALTH FAILED_TO_PREPARE_FOR_CHANGE_FLOW_VERSION (pdf1130, 2026-12-02) | 1 |
 
 ## edge
 
