@@ -32,7 +32,7 @@ from cdfx.lab import Lab, connections_of, cron_at, id_diff, log, run_trial, writ
 from cdfx.scrub import write_scrubbed
 from suites.planned import PLANNED
 
-SUITES = ("redeploy_basic",)
+SUITES = ("redeploy_basic", "wait_timeout")
 
 # Minutes from building a load version to its batch: time to import it,
 # swap to it and see the queues empty. Too short, and the swap finishes
@@ -76,6 +76,14 @@ def command_build(args) -> int:
         base = suite.build("load", fire, n)
         write_definition(os.path.join(flows, "preview-load.json"), base)
         log(f"[{suite.SUITE}] load: {', '.join(connections_of(base))}  (batch of {n} at {cron_at(fire)} UTC)")
+
+        # Other variants a trial can load its batch into; fixes are diffed against "load".
+        for other in getattr(suite, "LOADS", ("load",))[1:]:
+            definition = suite.build(other, fire, n)
+            write_definition(os.path.join(flows, f"preview-{other}.json"), definition)
+            diff = id_diff(base, definition)
+            log(f"\n{other}: {', '.join(connections_of(definition))}  "
+                f"(identifiers: {len(diff['kept'])} kept, {len(diff['removed'])} removed, {len(diff['added'])} added)")
 
         for fix in suite.FIXES:
             definition = suite.build(fix, fire, n)
@@ -285,6 +293,9 @@ def command_report(args) -> int:
 
             if spec.wait_minutes:
                 how += f" (wait {spec.wait_minutes} min)"
+
+            if spec.load != "load":
+                how += f", batch in {spec.load}"
 
             latest = outcome(*runs[-1]) if runs else ""
             lines.append(f"| {trial} | {spec.question} | {how} | {spec.fix or '-'} | "

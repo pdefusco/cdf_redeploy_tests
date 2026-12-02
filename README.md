@@ -57,7 +57,7 @@ Each trial:
 1. Swaps to a fresh **load** version with `STOP_AND_EMPTY_QUEUES`. This clears the previous trial and schedules the
    batch about 12 minutes ahead.
 2. Waits until the KPIs show all N queued.
-3. Redeploys the trial's way.
+3. Redeploys the trial's way, reading the queues every 60 s while CDF works on it.
 4. Reads the queues every 60 s until the total holds still, and records the verdict.
 
 ## Setup
@@ -124,8 +124,8 @@ nothing is read from the tenant.
 .venv/bin/python run.py teardown --suite redeploy_basic --live      # terminate the deployment, delete the flow
 ```
 
-A trial takes 25–40 minutes. T9 terminates the deployment, so it must run last. The deployment stays up (and
-bills) until `teardown`.
+A trial takes 25–40 minutes. T9 terminates the deployment, so it must run last. Each suite has its own deployment
+(`cdfx-<suite>`), which stays up (and bills) until `teardown`. For W1 and W2, use `--suite wait_timeout`.
 
 ## Safety
 

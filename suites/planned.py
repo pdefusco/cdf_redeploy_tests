@@ -8,13 +8,6 @@ E5, E4, E3, E7, E9, E8, and redeploy_basic T8, T9 last.
 """
 
 PLANNED = {
-    "wait_timeout": {
-        "W1": ("What does CDF do when the wait runs out on a queue that cannot drain? "
-               "Refused, forced (queue dropped), or left half-applied?",
-               "STOP_AND_PROCESS_DATA, wait 1 min, batch held behind a stalled processor"),
-        "W2": ("Is a long enough wait enough for a queue that can drain?",
-               "STOP_AND_PROCESS_DATA, wait 15 min, queue that drains in ~2 min"),
-    },
     "edge": {
         "E1": ("Back pressure during the restart: does an upstream generator stop, and does anything get lost?",
                "ONLY_RESTART, back pressure threshold 100, continuous generator; produced tee + delivered held queues"),

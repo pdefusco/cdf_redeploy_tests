@@ -1,4 +1,4 @@
-"""Every suite's flows build, pass the builder's checks, and change what each trial says they change."""
+"""redeploy_basic: the flows build, pass the builder's checks, and change what each trial says they change."""
 
 import time
 
@@ -60,13 +60,5 @@ def test_the_group_comment_does_not_change_between_variants():
     assert len(set(groups.values())) == 1
 
 
-def test_only_the_last_trial_destroys_the_deployment():
-    last = [t for t, spec in redeploy_basic.TRIALS.items() if spec.last]
-
-    assert last == [list(redeploy_basic.TRIALS)[-1]]
-
-
-def test_the_wait_is_only_set_with_stop_and_process_data():
-    for spec in redeploy_basic.TRIALS.values():
-        if spec.wait_minutes is not None:
-            assert spec.strategy == "STOP_AND_PROCESS_DATA"
+def test_t9_destroys_the_deployment_and_runs_last():
+    assert [t for t, spec in redeploy_basic.TRIALS.items() if spec.last] == ["T9"] == list(redeploy_basic.TRIALS)[-1:]

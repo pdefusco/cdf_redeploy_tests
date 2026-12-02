@@ -52,6 +52,7 @@ class Trial:
     question: str = ""          # what the trial answers, for TESTS.md
     wait_minutes: int | None = None   # STOP_AND_PROCESS_DATA only; STOP_WAIT_MINUTES if unset
     last: bool = False          # destroys the deployment, so it must run last
+    load: str = "load"          # the suite's variant the batch is loaded into
 
 
 def log(message: str = "") -> None:
@@ -458,8 +459,13 @@ class Lab:
 
         return self.client.flow_facts(self.deployment, self.deployed_flow)
 
-    def change_version(self, flow_version: str, strategy: str, wait_minutes: int | None = None) -> dict:
-        """Swap to `flow_version` and wait. The facts it ended on, with the CLI result."""
+    def change_version(self, flow_version: str, strategy: str, wait_minutes: int | None = None,
+                       watch: list | None = None) -> dict:
+        """
+        Swap to `flow_version` and wait. The facts it ended on, with the CLI
+        result; with `watch`, the queue counts on those connections while
+        CDF works ("during").
+        """
 
         facts = self.flow_facts()
 
@@ -493,27 +499,33 @@ class Lab:
             return {"result": result, "facts": self.flow_facts(), "started": started, "finished": self.now()}
 
         log("  [wait] for the version change")
-        facts, events = self._wait_for_change(started)
+        facts, events, during = self._wait_for_change(started, watch or [])
         log(f"  [wait] {facts.get('state')} {facts.get('detailed_state') or ''} {facts.get('message') or ''}".rstrip())
 
         if facts.get("flow_version_crn") != flow_version:
             log(f"  [wait] the flow runs {facts.get('flow_version_crn')}, not {flow_version}")
 
-        return {"result": result, "facts": facts, "events": events, "started": started, "finished": self.now()}
+        return {"result": result, "facts": facts, "events": events, "during": during,
+                "started": started, "finished": self.now()}
 
-    def _wait_for_change(self, started: float) -> tuple:
+    def _wait_for_change(self, started: float, watch: list) -> tuple:
         """
-        (facts, [event names]) once CDF logs the outcome of the swap sent
-        at `started`. Waits on deployment events, not on the flow's state:
-        after a failed swap the flow keeps reading FAILED_TO_CHANGE_FLOW_VERSION
-        until CDF takes up the next one, so a state poll returns on its first
-        read (round 1, T4's load swap: "failed" 17 s in, then completed).
+        (facts, [event names], [readings]) once CDF logs the outcome of the
+        swap sent at `started`. Waits on deployment events, not on the
+        flow's state: after a failed swap the flow keeps reading
+        FAILED_TO_CHANGE_FLOW_VERSION until CDF takes up the next one, so a
+        state poll returns on its first read (round 1, T4's load swap:
+        "failed" 17 s in, then completed).
         """
 
         since = (started - 5) * 1000
         deadline = started + DEPLOY_DEADLINE
+        during, last_read = [], 0.0
 
         while True:
+            if watch and self.now() - last_read >= READ_EVERY_SECONDS:
+                last_read = self.now()
+                during.append(self._reading(watch, started))
             events = sorted((e for e in self.client.deployment_events(self.deployment, max_items=20)
                              if (e.get("firstOccurrence") or 0) >= since),
                             key=lambda e: e.get("firstOccurrence") or 0)
@@ -525,13 +537,26 @@ class Lab:
             facts = self.flow_facts()
 
             if outcome and (facts.get("state") in STEADY_STATES or is_half_applied(facts)):
-                return facts, [e.get("name") for e in events]
+                return facts, [e.get("name") for e in events], during
 
             if self.now() > deadline:
                 log("  [wait] no outcome logged before the deadline")
-                return facts, [e.get("name") for e in events]
+                return facts, [e.get("name") for e in events], during
 
             self.client.sleep(20)
+
+    def _reading(self, connections: list, since: float) -> dict:
+        """One reading of `connections` while a swap runs; a failed read is recorded, not raised."""
+
+        try:
+            reading = self.gauges(connections, since)
+
+        except Exception as error:  # noqa: BLE001 - a missed reading must not end the wait
+            return {"at": self.now(), "error": repr(error)}
+
+        log("  [during] " + "  ".join(f"{c}={r['queued_count']}" for c, r in reading.items()))
+
+        return {"at": self.now(), "connections": reading}
 
     def restart(self) -> dict:
         started = self.now()
@@ -688,8 +713,8 @@ def run_trial(lab: Lab, trial: str, n: int, lead: float, settle: float) -> dict:
     # A dry run overwrites its flows; a live one keeps each, as imported.
     stamp = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime()) if lab.live else "dry-run"
     record = {"suite": suite.SUITE, "trial": trial, "mechanism": spec.mechanism, "strategy": spec.strategy,
-              "fix": spec.fix, "wait_minutes": spec.wait_minutes, "n": n, "started": stamp, "live": lab.live,
-              "environment": config.ENV_LABEL, "nifi_version": config.NIFI_VERSION}
+              "fix": spec.fix, "wait_minutes": spec.wait_minutes, "load": spec.load, "n": n, "started": stamp,
+              "live": lab.live, "environment": config.ENV_LABEL, "nifi_version": config.NIFI_VERSION}
     log(f"\n=== {suite.SUITE} {trial}: {spec.mechanism} {spec.strategy or ''} {spec.fix or ''} ===")
 
     if lab.live and not lab.state.get("deployment_crn"):
@@ -697,9 +722,10 @@ def run_trial(lab: Lab, trial: str, n: int, lead: float, settle: float) -> dict:
 
     # 1. Load.
     fire = lab.now() + lead * 60
-    load = suite.build("load", fire, n)
-    path = write_definition(os.path.join(lab.flows_dir, f"{trial}-{stamp}-load.json"), load)
-    load_version = lab.import_version(path, "load", connections_of(load), f"{trial} load: {n} at {cron_at(fire)}")
+    load = suite.build(spec.load, fire, n)
+    path = write_definition(os.path.join(lab.flows_dir, f"{trial}-{stamp}-{spec.load}.json"), load)
+    load_version = lab.import_version(path, spec.load, connections_of(load),
+                                      f"{trial} {spec.load}: {n} at {cron_at(fire)}")
     swap = lab.change_version(load_version, "STOP_AND_EMPTY_QUEUES")
 
     # After a refused swap, CDF's next one applied the refused version and
@@ -743,6 +769,7 @@ def run_trial(lab: Lab, trial: str, n: int, lead: float, settle: float) -> dict:
 
     # 3. Redeploy.
     fix_version = ""
+    watch = connections_of(load)
 
     if spec.fix:
         definition = suite.build(spec.fix, fire, n)
@@ -750,9 +777,10 @@ def run_trial(lab: Lab, trial: str, n: int, lead: float, settle: float) -> dict:
         path = write_definition(os.path.join(lab.flows_dir, f"{trial}-{stamp}-{spec.fix}.json"), definition)
         fix_version = lab.import_version(path, spec.fix, connections_of(definition), f"{trial} fix {spec.fix}")
         record["fix_version"] = fix_version
+        watch = sorted(set(watch) | set(connections_of(definition)))
 
     if spec.mechanism == "change":
-        outcome = lab.change_version(fix_version, spec.strategy, spec.wait_minutes)
+        outcome = lab.change_version(fix_version, spec.strategy, spec.wait_minutes, watch=watch)
 
     elif spec.mechanism == "restart":
         outcome = lab.restart()
@@ -774,7 +802,7 @@ def run_trial(lab: Lab, trial: str, n: int, lead: float, settle: float) -> dict:
 
     # 4. Read what is left.
     connections = (lab.running_connections(facts) if lab.live
-                   else connections_of(suite.build(spec.fix or "load", fire, n)))
+                   else connections_of(suite.build(spec.fix or spec.load, fire, n)))
     lab.ensure_kpis(connections)
     record["after"] = lab.settle(connections, outcome["finished"] + 60, settle)
     record["evidence"] = lab.evidence()
@@ -803,9 +831,18 @@ def verdict(record: dict) -> str:
     else:
         counted = f"duplicated: {total} for {n}"
 
+    redeploy = record.get("redeploy") or {}
+
+    # How long CDF took against the wait it was given is the point of a
+    # STOP_AND_PROCESS_DATA trial.
+    if (record.get("strategy") == "STOP_AND_PROCESS_DATA"
+            and None not in (redeploy.get("started"), redeploy.get("finished"))):
+        took = (redeploy["finished"] - redeploy["started"]) / 60
+        counted += f"; the swap took {took:.1f} min (wait {record.get('wait_minutes') or STOP_WAIT_MINUTES})"
+
     if not record.get("applied"):
-        facts = (record.get("redeploy") or {}).get("facts") or {}
-        error = ((record.get("redeploy") or {}).get("result") or {}).get("error")
+        facts = redeploy.get("facts") or {}
+        error = (redeploy.get("result") or {}).get("error")
         why = error or f"{facts.get('state')} {facts.get('detailed_state') or ''}".strip()
 
         return f"change not applied ({why}); {counted}"

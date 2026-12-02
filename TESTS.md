@@ -21,12 +21,14 @@ what a redeploy does to FlowFiles already queued.
 | T8 | restart-deployment with no flow change: is the batch kept? | restart | - | not run |  | 0 |
 | T9 | Terminate and recreate the deployment: the batch is expected to be lost. | recreate | F1 | not run |  | 0 |
 
-## wait_timeout (planned)
+## wait_timeout
 
-| Id | Question | Setup | Status |
-|---|---|---|---|
-| W1 | What does CDF do when the wait runs out on a queue that cannot drain? Refused, forced (queue dropped), or left half-applied? | STOP_AND_PROCESS_DATA, wait 1 min, batch held behind a stalled processor | planned |
-| W2 | Is a long enough wait enough for a queue that can drain? | STOP_AND_PROCESS_DATA, wait 15 min, queue that drains in ~2 min | planned |
+what STOP_AND_PROCESS_DATA does when its wait runs out.
+
+| Id | Question | Redeploy | Fix | Status | Latest outcome | Runs |
+|---|---|---|---|---|---|---|
+| W1 | The wait runs out on a queue that cannot drain (wait 1 min): refused, forced through with the queue kept, forced through with it emptied, or left half-applied? | change STOP_AND_PROCESS_DATA (wait 1 min) | F1 | not run |  | 0 |
+| W2 | A queue that drains in 10 min, wait 15 min: does CDF swap once it is empty, or does it also wait for exp-held, which can never drain? | change STOP_AND_PROCESS_DATA (wait 15 min), batch in load-draining | F1 | not run |  | 0 |
 
 ## edge (planned)
 

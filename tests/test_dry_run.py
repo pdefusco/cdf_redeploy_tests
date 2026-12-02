@@ -1,9 +1,14 @@
 """A dry run of every trial needs no tenant and prints the writes it would make."""
 
+import importlib
+
 import pytest
 
+import run
 from cdfx import config, lab
 from suites import redeploy_basic
+
+SUITES = [importlib.import_module(f"suites.{name}") for name in run.SUITES]
 
 
 @pytest.fixture
@@ -13,14 +18,43 @@ def dry_lab(tmp_path, monkeypatch):
     return lab.Lab(redeploy_basic, live=False)
 
 
-@pytest.mark.parametrize("trial", list(redeploy_basic.TRIALS))
-def test_every_trial_dry_runs(dry_lab, trial, capsys):
-    record = lab.run_trial(dry_lab, trial, 1000, lead=12, settle=12)
+@pytest.mark.parametrize("suite, trial", [(s, t) for s in SUITES for t in s.TRIALS],
+                         ids=lambda p: getattr(p, "SUITE", p))
+def test_every_trial_dry_runs(tmp_path, monkeypatch, suite, trial, capsys):
+    monkeypatch.setattr(config, "OUT_DIR", str(tmp_path))
+    record = lab.run_trial(lab.Lab(suite, live=False), trial, suite.DEFAULT_N, lead=12, settle=12)
     printed = capsys.readouterr().out
+    spec = suite.TRIALS[trial]
 
     assert record["verdict"] == "dry run"
     assert "would run" in printed
     assert "[run]" not in printed
+
+    if spec.wait_minutes:
+        assert f"--wait-for-flow-to-stop-in-minutes {spec.wait_minutes}" in printed
+
+
+@pytest.mark.parametrize("suite", SUITES, ids=lambda s: s.SUITE)
+def test_only_the_last_trial_destroys_the_deployment(suite):
+    last = [t for t, spec in suite.TRIALS.items() if spec.last]
+
+    assert last in ([], [list(suite.TRIALS)[-1]])
+
+
+@pytest.mark.parametrize("suite", SUITES, ids=lambda s: s.SUITE)
+def test_the_wait_is_only_set_with_stop_and_process_data(suite):
+    for spec in suite.TRIALS.values():
+        if spec.wait_minutes is not None:
+            assert spec.strategy == "STOP_AND_PROCESS_DATA"
+
+
+@pytest.mark.parametrize("suite", SUITES, ids=lambda s: s.SUITE)
+def test_every_trial_names_variants_its_suite_builds(suite):
+    loads = getattr(suite, "LOADS", ("load",))
+
+    for spec in suite.TRIALS.values():
+        assert spec.load in loads
+        assert spec.fix is None or spec.fix in suite.FIXES
 
 
 def test_the_wait_goes_only_with_stop_and_process_data(dry_lab, capsys):
