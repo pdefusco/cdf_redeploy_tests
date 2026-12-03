@@ -57,6 +57,8 @@ is lost or duplicated.
         changes it, so the redeploy has to stop it. Seen live: the swap,
         sent 3.8 min into the pause, took 11.1 min, ending as the pause did
         (15 min): CDF waited for the thread, did not kill it, kept all N.
+    E3b the same with a 60-minute pause, to see whether CDF gives up on a
+        thread that outlasts its own patience (the harness waits 90 min).
 
     E7  a race. The fix removes e7-moved, which is empty when the redeploy
         is sent: the batch fires 30 s (E7b: 10 s) later and fills it while
@@ -110,6 +112,7 @@ LOCAL_LISTENERS = True
 SEND_SECONDS = 10 * 60
 THRESHOLD = 100
 PAUSE = "15 mins"
+LONG_PAUSE = "60 mins"
 # E2 and E6 listen on different ports, so E6's receiver never waits for
 # E2's to let go of its port.
 PORTS = {"e2": 19876, "e6": 19877}
@@ -146,6 +149,10 @@ TRIALS = {
                 "A processor that will not stop (a 15-minute pause that ignores interrupts): does the swap wait, "
                 "time out, or fail, and is the FlowFile it holds kept?",
                 load="E3-load", until_empty="e3-staged"),
+    "E3b": Trial("change", ONLY, "E3-fix",
+                 "The same with a 60-minute pause: does CDF wait it out too, or time out (and then is the "
+                 "FlowFile kept)?",
+                 load="E3-load-long", until_empty="e3-staged", deadline_minutes=90),
     "E7": Trial("change", ONLY, "E7-fix",
                 "Race: the fix removes a connection that is empty when the swap is sent and filled 30 s later, "
                 "during the swap. Refused, or removed with the data in it?",
@@ -167,7 +174,7 @@ TRIALS = {
                 load="E8-load", scale_to=3, until_empty="e8-staged"),
 }
 
-LOADS = ("load", "E1-load", "E2-load", "E6-load", "E5-load", "E4-load", "E3-load", "E7-load", "E8-load")
+LOADS = ("load", "E1-load", "E2-load", "E6-load", "E5-load", "E4-load", "E3-load", "E3-load-long", "E7-load", "E8-load")
 FIXES = ("E1-fix", "E2-fix", "E6-fix", "E5-fix", "E5-renamed", "E3-fix", "E7-fix", "E8-fix",
          "E9-fix", "E9-fix-b", "E9-refused")
 
@@ -262,7 +269,7 @@ def stuck(pg: ProcessGroup, variant: str, fire: float, n: int) -> None:
     generator(pg, "E3 Source", period=cron_at(fire), batch=n, strategy="CRON_DRIVEN")
     holder = debug_flow(pg, "stuck", "E3 Stuck", successes=1, failures=0, period="0 sec")
     holder["properties"].update({
-        "OnTrigger Pause Time": "0 sec" if variant == "E3-fix" else PAUSE,
+        "OnTrigger Pause Time": {"E3-fix": "0 sec", "E3-load-long": LONG_PAUSE}.get(variant, PAUSE),
         "Ignore Interrupts When Paused": "true",
     })
     pg.connect("gen", "stuck", ["success"], "e3-staged")

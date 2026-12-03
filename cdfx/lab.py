@@ -64,6 +64,7 @@ class Trial:
     parameters: dict | None = None    # "parameters": {group: {name: value}}; each run makes the values unique
     scale_to: int | None = None # "scale": the node count asked for just before the swap
     until_empty: str | None = None    # after the redeploy, read until this connection is empty too
+    deadline_minutes: int | None = None   # how long to wait for the swap's outcome; DEPLOY_DEADLINE if unset
 
 
 def log(message: str = "") -> None:
@@ -482,7 +483,7 @@ class Lab:
         return self.client.flow_facts(self.deployment, self.deployed_flow)
 
     def change_version(self, flow_version: str, strategy: str, wait_minutes: int | None = None,
-                       watch: list | None = None) -> dict:
+                       watch: list | None = None, deadline_minutes: int | None = None) -> dict:
         """
         Swap to `flow_version` and wait. The facts it ended on, with the CLI
         result; with `watch`, the queue counts on those connections while
@@ -503,7 +504,8 @@ class Lab:
             return {"result": result, "facts": self.flow_facts(), "started": started, "finished": self.now()}
 
         log("  [wait] for the version change")
-        facts, events, during = self._wait_for_change(started, watch or [])
+        facts, events, during = self._wait_for_change(started, watch or [],
+                                                      seconds=deadline_minutes * 60 if deadline_minutes else None)
         log(f"  [wait] {facts.get('state')} {facts.get('detailed_state') or ''} {facts.get('message') or ''}".rstrip())
 
         if facts.get("flow_version_crn") != flow_version:
@@ -576,7 +578,7 @@ class Lab:
 
         return args
 
-    def _wait_for_change(self, started: float, watch: list, outcomes: int = 1) -> tuple:
+    def _wait_for_change(self, started: float, watch: list, outcomes: int = 1, seconds: float | None = None) -> tuple:
         """
         (facts, [event names], [readings]) once CDF logs `outcomes`
         outcomes for swaps sent from `started` on. Waits on deployment
@@ -591,7 +593,7 @@ class Lab:
         """
 
         since = (started - 5) * 1000
-        deadline = started + DEPLOY_DEADLINE
+        deadline = started + (seconds or DEPLOY_DEADLINE)
         during, last_read, steady_since = [], 0.0, None
 
         while True:
@@ -945,7 +947,8 @@ def run_trial(lab: Lab, trial: str, n: int, lead: float, settle: float) -> dict:
         outcome = lab.change_twice(fix_version, then_version, spec.strategy, spec.gap_seconds, watch=watch)
 
     elif spec.mechanism == "change":
-        outcome = lab.change_version(fix_version, spec.strategy, spec.wait_minutes, watch=watch)
+        outcome = lab.change_version(fix_version, spec.strategy, spec.wait_minutes, watch=watch,
+                                     deadline_minutes=spec.deadline_minutes)
 
     elif spec.mechanism == "parameters":
         # Unique per run, so a rerun still changes the value.
@@ -956,7 +959,8 @@ def run_trial(lab: Lab, trial: str, n: int, lead: float, settle: float) -> dict:
     elif spec.mechanism == "scale":
         scaled = lab.scale(spec.scale_to)
         lab.sleep(spec.gap_seconds)
-        outcome = lab.change_version(fix_version, spec.strategy, spec.wait_minutes, watch=watch)
+        outcome = lab.change_version(fix_version, spec.strategy, spec.wait_minutes, watch=watch,
+                                     deadline_minutes=spec.deadline_minutes)
         outcome.update(scale=scaled, deployment_state=lab.wait_for_deployment(),
                        nodes=lab.client.deployment_facts(lab.deployment).get("node_count") if lab.live else None)
 

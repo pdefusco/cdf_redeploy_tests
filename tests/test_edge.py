@@ -180,6 +180,16 @@ def test_e3_holds_its_thread_until_the_fix():
     assert load["Ignore Interrupts When Paused"] == "true"
 
 
+def test_e3b_holds_its_thread_for_an_hour_and_the_harness_waits_longer():
+    load = processor("E3-load-long", "E3 Stuck")["properties"]
+    spec = edge.TRIALS["E3b"]
+
+    assert load["OnTrigger Pause Time"] == edge.LONG_PAUSE == "60 mins"
+    assert load["Ignore Interrupts When Paused"] == "true"
+    assert (spec.load, spec.fix) == ("E3-load-long", "E3-fix")
+    assert spec.deadline_minutes * 60 > 60 * 60 > lab.DEPLOY_DEADLINE
+
+
 def test_e8_makes_the_batch_on_one_node_and_spreads_it():
     assert processor("E8-load", "E8 Source")["executionNode"] == "PRIMARY"
     assert connection("E8-load", "e8-held")["loadBalanceStrategy"] == "ROUND_ROBIN"
@@ -243,12 +253,12 @@ def test_the_verdict_counts_again_after_the_scale_down():
 
 class TwoSwaps:
     """
-    CDF takes each swap 100 s after it is sent and logs its outcome; with
-    `folds`, it logs one outcome for both.
+    CDF takes each swap `takes` seconds after it is sent and logs its
+    outcome; with `folds`, it logs one outcome for both.
     """
 
-    def __init__(self, name, folds=False):
-        self.name, self.t, self.sent, self.folds = name, 1_000_000.0, [], folds
+    def __init__(self, name, folds=False, takes=100):
+        self.name, self.t, self.sent, self.folds, self.takes = name, 1_000_000.0, [], folds, takes
 
     def now(self):
         return self.t
@@ -271,7 +281,7 @@ class TwoSwaps:
         return {"name": self.name, "node_count": 3}
 
     def outcomes(self):
-        done = [(t + 100, v) for t, v in self.sent if self.t >= t + 100]
+        done = [(t + self.takes, v) for t, v in self.sent if self.t >= t + self.takes]
 
         return done[:1] if self.folds else done
 
@@ -328,6 +338,33 @@ def test_one_outcome_for_two_swaps_ends_the_wait_after_the_grace(two_swaps):
     assert lab.SECOND_OUTCOME_GRACE <= outcome["finished"] - outcome["started"] < lab.DEPLOY_DEADLINE
 
 
+@pytest.mark.parametrize("deadline_minutes, completed", [(None, 0), (90, 1)])
+def test_a_trials_deadline_outlasts_a_swap_that_takes_an_hour(two_swaps, deadline_minutes, completed):
+    the_lab = two_swaps(takes=60 * 60)
+    outcome = the_lab.change_version("<fix>", edge.ONLY, deadline_minutes=deadline_minutes)
+
+    assert outcome["events"].count("Change Flow Version Completed") == completed
+
+
+def test_run_trial_passes_the_trials_deadline_on(two_swaps, monkeypatch):
+    the_lab = two_swaps()
+    seen = {}
+    monkeypatch.setattr(the_lab, "import_version", lambda path, variant, *a: f"<{variant}>")
+    monkeypatch.setattr(the_lab, "ensure_kpis", lambda connections: None)
+    monkeypatch.setattr(the_lab, "evidence", lambda: {})
+    monkeypatch.setattr(the_lab, "settle", lambda connections, since, minutes, until=None, empty=None:
+                        [{"total": 0 if until and until(0) else 1000, "connections": {}}])
+
+    def change_version(version, strategy, wait_minutes=None, watch=None, deadline_minutes=None):
+        seen[version] = deadline_minutes
+        return {"facts": {"flow_version_crn": version}, "started": the_lab.now(), "finished": the_lab.now()}
+
+    monkeypatch.setattr(the_lab, "change_version", change_version)
+    lab.run_trial(the_lab, "E3b", 1000, lead=12, settle=12)
+
+    assert seen == {"<E3-load-long>": None, "<E3-fix>": 90}
+
+
 def test_a_race_sends_the_redeploy_before_the_batch(two_swaps, monkeypatch):
     the_lab = two_swaps()
     sent = {}
@@ -338,7 +375,7 @@ def test_a_race_sends_the_redeploy_before_the_batch(two_swaps, monkeypatch):
     monkeypatch.setattr(the_lab, "settle", lambda connections, since, minutes, until=None, empty=None:
                         [{"total": 0 if until and until(0) else 1000, "connections": {}}])
 
-    def change_version(version, strategy, wait_minutes=None, watch=None):
+    def change_version(version, strategy, wait_minutes=None, watch=None, **_):
         sent[version] = the_lab.now()
         return {"facts": {"flow_version_crn": version}, "started": the_lab.now(), "finished": the_lab.now()}
 
@@ -370,7 +407,7 @@ def test_a_rejected_load_swap_aborts_with_cdfs_reason_and_is_not_stale(two_swaps
     sent = []
     monkeypatch.setattr(the_lab, "import_version", lambda path, variant, *a: f"<{variant}>")
 
-    def change_version(version, strategy, wait_minutes=None, watch=None):
+    def change_version(version, strategy, wait_minutes=None, watch=None, **_):
         sent.append(version)
         return {"result": {"error": "The CDP CLI returned an error.", "stderr": REJECTED},
                 "facts": {"flow_version_crn": "<E1-fix>"}, "started": 0, "finished": 0}
