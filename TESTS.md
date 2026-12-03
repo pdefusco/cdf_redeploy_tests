@@ -15,7 +15,7 @@ what a redeploy does to FlowFiles already queued.
 | T2 | A fix that repoints the queued connection to a new processor: is the batch kept? | change ONLY_RESTART_AFFECTED_COMPONENTS | F2 | ran | **preserved (1000/1000)**; before 1000, after 1000; CDF: GOOD_HEALTH (pdf1130, 2026-12-02) | 2 |
 | T3 | A fix that deletes the queued connection: kept, dropped or refused? | change ONLY_RESTART_AFFECTED_COMPONENTS | F3 | ran | **change not applied (BAD_HEALTH FAILED_TO_CHANGE_FLOW_VERSION); preserved (1000/1000)**; before 1000, after 1000; CDF: BAD_HEALTH FAILED_TO_CHANGE_FLOW_VERSION (pdf1130, 2026-12-02) | 2 |
 | T4 | A rebuilt flow, every queued component replaced: kept, dropped or refused? | change ONLY_RESTART_AFFECTED_COMPONENTS | F4 | ran | **change not applied (BAD_HEALTH FAILED_TO_CHANGE_FLOW_VERSION); preserved (1000/1000)**; before 1000, after 1000; CDF: BAD_HEALTH FAILED_TO_CHANGE_FLOW_VERSION; stale version: the load swap asked for v.8 and CDF applied v.7; sent again (pdf1130, 2026-12-03) | 2 |
-| T5 | The default strategy with a queue that cannot drain in the wait (5 min). | change STOP_AND_PROCESS_DATA | F1 | ran | **aborted: the load version did not apply (the flow runs v.10, GOOD_HEALTH)**; before None, after None (round 1, pdf110526, 2026-11-17) | 1 |
+| T5 | The default strategy with a queue that cannot drain in the wait (5 min). | change STOP_AND_PROCESS_DATA | F1 | ran | **change not applied (BAD_HEALTH FAILED_TO_PREPARE_FOR_CHANGE_FLOW_VERSION); preserved (1000/1000); the swap took 5.5 min (wait 5)**; before 1000, after 1000; CDF: BAD_HEALTH FAILED_TO_PREPARE_FOR_CHANGE_FLOW_VERSION; stale version: the load swap asked for v.10 and CDF applied v.9; sent again (pdf1130, 2026-12-03) | 2 |
 | T6 | The default strategy with a fix that deletes the queued connection. | change STOP_AND_PROCESS_DATA | F3 | not run |  | 0 |
 | T7 | STOP_AND_EMPTY_QUEUES: confirm it drops the queued batch. | change STOP_AND_EMPTY_QUEUES | F1 | not run |  | 0 |
 | T8 | restart-deployment with no flow change: is the batch kept? | restart | - | not run |  | 0 |
@@ -36,7 +36,7 @@ the cases round 1 did not reach, one small flow each.
 
 | Id | Question | Redeploy | Fix | Status | Latest outcome | Runs |
 |---|---|---|---|---|---|---|
-| E1 | Back pressure: e1-full is at its limit of 100 and 900 wait upstream when its consumer restarts. Is anything lost or duplicated? | change ONLY_RESTART_AFFECTED_COMPONENTS, batch in E1-load | E1-fix | not run |  | 0 |
+| E1 | Back pressure: e1-full is at its limit of 100 and 900 wait upstream when its consumer restarts. Is anything lost or duplicated? | change ONLY_RESTART_AFFECTED_COMPONENTS, batch in E1-load | E1-fix | ran | **preserved (1000/1000)**; before 1000, after 1000; CDF: GOOD_HEALTH (pdf1130, 2026-12-03) | 1 |
 | E2 | A push source under back pressure: the HTTP receiver restarts mid-send with its queue full. Does the sender get 503s and keep the FlowFiles (Retry), or is data lost? | change ONLY_RESTART_AFFECTED_COMPONENTS, batch in E2-load | E2-fix | not run |  | 0 |
 | E6 | An HTTP sender restarts mid-send: is a request in flight received and also kept by the sender (a duplicate), or lost? | change ONLY_RESTART_AFFECTED_COMPONENTS, batch in E6-load | E6-fix | not run |  | 0 |
 | E5 | A stateful lister (ListFile) replaced by one with a new identifier: does it list every file again (2N)? | change ONLY_RESTART_AFFECTED_COMPONENTS, batch in E5-load | E5-fix | not run |  | 0 |
