@@ -1,0 +1,91 @@
+{
+  "cron": "0 11 2 3 12 ?",
+  "environment": "pdf1130",
+  "fire": 1796263889.5421839,
+  "fix": "E2-fix",
+  "live": true,
+  "load": "E2-load",
+  "load_swap": {
+    "facts": {
+      "crn": "crn:cdp:df:us-west-1:<account>:deployedFlow:bd870233-2abe-40c3-9cd9-d7bcdae76960/c7c3180e-c18a-4ffd-b579-b579fb645859",
+      "detailed_state": "GOOD_HEALTH",
+      "error": null,
+      "flow_version": 4,
+      "flow_version_crn": "crn:cdp:df:us-west-1:<account>:flow:cdfx-edge/v.4",
+      "message": "Change flow version is complete.",
+      "state": "GOOD_HEALTH",
+      "valid_actions": []
+    },
+    "finished": 1796263183.065469,
+    "result": {
+      "argv": [
+        "df",
+        "change-flow-version-in-deployment",
+        "--service-crn",
+        "crn:cdp:df:us-west-1:<account>:service:bd870233-2abe-40c3-9cd9-d7bcdae76960",
+        "--deployment-crn",
+        "crn:cdp:df:us-west-1:<account>:deployment:bd870233-2abe-40c3-9cd9-d7bcdae76960/8c349555-339f-4e98-8555-4fb290fdd767",
+        "--deployed-flow-crn",
+        "crn:cdp:df:us-west-1:<account>:deployedFlow:bd870233-2abe-40c3-9cd9-d7bcdae76960/c7c3180e-c18a-4ffd-b579-b579fb645859",
+        "--flow-version-crn",
+        "crn:cdp:df:us-west-1:<account>:flow:cdfx-edge/v.5",
+        "--strategy",
+        "STOP_AND_EMPTY_QUEUES"
+      ],
+      "command": "cdp df change-flow-version-in-deployment --service-crn crn:cdp:df:us-west-1:<account>:service:bd870233-2abe-40c3-9cd9-d7bcdae76960 --deployment-crn crn:cdp:df:us-west-1:<account>:deployment:bd870233-2abe-40c3-9cd9-d7bcdae76960/8c349555-339f-4e98-8555-4fb290fdd767 --deployed-flow-crn crn:cdp:df:us-west-1:<account>:deployedFlow:bd870233-2abe-40c3-9cd9-d7bcdae76960/c7c3180e-c18a-4ffd-b579-b579fb645859 --flow-version-crn crn:cdp:df:us-west-1:<account>:flow:cdfx-edge/v.5 --strategy STOP_AND_EMPTY_QUEUES",
+      "error": "The CDP CLI returned an error.",
+      "hint": "Confirm CDP_ACCESS_KEY_ID and CDP_PRIVATE_KEY belong to an active CDP API key with a DataFlow role on this environment.",
+      "return_code": 255,
+      "stderr": "An error occurred: Flow has listen components but deployment has no inbound connection configured (Status Code: 409; Error Code: CONFLICT; Service: dfworkload; Operation: changeFlowVersionInDeployment; Request ID: b84b54a4-fddc-4524-8d1d-d649f85f3c61;)"
+    },
+    "started": 1796263178.040389
+  },
+  "load_version": "crn:cdp:df:us-west-1:<account>:flow:cdfx-edge/v.5",
+  "mechanism": "change",
+  "n": 1000,
+  "nifi_version": "2.6.0.4.12.0.2-1",
+  "race_seconds": null,
+  "scale_to": null,
+  "stale_load_swap": {
+    "facts": {
+      "crn": "crn:cdp:df:us-west-1:<account>:deployedFlow:bd870233-2abe-40c3-9cd9-d7bcdae76960/c7c3180e-c18a-4ffd-b579-b579fb645859",
+      "detailed_state": "GOOD_HEALTH",
+      "error": null,
+      "flow_version": 4,
+      "flow_version_crn": "crn:cdp:df:us-west-1:<account>:flow:cdfx-edge/v.4",
+      "message": "Change flow version is complete.",
+      "state": "GOOD_HEALTH",
+      "valid_actions": []
+    },
+    "finished": 1796263177.52197,
+    "result": {
+      "argv": [
+        "df",
+        "change-flow-version-in-deployment",
+        "--service-crn",
+        "crn:cdp:df:us-west-1:<account>:service:bd870233-2abe-40c3-9cd9-d7bcdae76960",
+        "--deployment-crn",
+        "crn:cdp:df:us-west-1:<account>:deployment:bd870233-2abe-40c3-9cd9-d7bcdae76960/8c349555-339f-4e98-8555-4fb290fdd767",
+        "--deployed-flow-crn",
+        "crn:cdp:df:us-west-1:<account>:deployedFlow:bd870233-2abe-40c3-9cd9-d7bcdae76960/c7c3180e-c18a-4ffd-b579-b579fb645859",
+        "--flow-version-crn",
+        "crn:cdp:df:us-west-1:<account>:flow:cdfx-edge/v.5",
+        "--strategy",
+        "STOP_AND_EMPTY_QUEUES"
+      ],
+      "command": "cdp df change-flow-version-in-deployment --service-crn crn:cdp:df:us-west-1:<account>:service:bd870233-2abe-40c3-9cd9-d7bcdae76960 --deployment-crn crn:cdp:df:us-west-1:<account>:deployment:bd870233-2abe-40c3-9cd9-d7bcdae76960/8c349555-339f-4e98-8555-4fb290fdd767 --deployed-flow-crn crn:cdp:df:us-west-1:<account>:deployedFlow:bd870233-2abe-40c3-9cd9-d7bcdae76960/c7c3180e-c18a-4ffd-b579-b579fb645859 --flow-version-crn crn:cdp:df:us-west-1:<account>:flow:cdfx-edge/v.5 --strategy STOP_AND_EMPTY_QUEUES",
+      "error": "The CDP CLI returned an error.",
+      "hint": "Confirm CDP_ACCESS_KEY_ID and CDP_PRIVATE_KEY belong to an active CDP API key with a DataFlow role on this environment.",
+      "return_code": 255,
+      "stderr": "An error occurred: Flow has listen components but deployment has no inbound connection configured (Status Code: 409; Error Code: CONFLICT; Service: dfworkload; Operation: changeFlowVersionInDeployment; Request ID: 1197b7ea-dd24-41ad-b61b-e76961a1d95d;)"
+    },
+    "started": 1796263172.1498728
+  },
+  "started": "20261203T015929Z",
+  "strategy": "ONLY_RESTART_AFFECTED_COMPONENTS",
+  "suite": "edge",
+  "then": null,
+  "trial": "E2",
+  "verdict": "aborted: the load version did not apply (the flow runs crn:cdp:df:us-west-1:<account>:flow:cdfx-edge/v.4, GOOD_HEALTH)",
+  "wait_minutes": null
+}

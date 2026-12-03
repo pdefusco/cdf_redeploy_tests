@@ -1182,6 +1182,10 @@ def hint_for(stderr: str, return_code: int = None) -> str:
             "running inside the environment's VPC."
         )
 
+    # The API answered and said why (edge provision, E2); keys are fine.
+    if any(f"Status Code: {code}" in stderr for code in (400, 404, 409)):
+        return "CDF rejected the request itself; the reason is in stderr."
+
     return (
         "Confirm CDP_ACCESS_KEY_ID and CDP_PRIVATE_KEY belong to an active CDP "
         "API key with a DataFlow role on this environment."

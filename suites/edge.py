@@ -92,6 +92,10 @@ CONTEXT = "cdfx-edge"
 # Its values in every flow version, and at create-deployment, which wants
 # a value for each parameter even though the flow definition gives one.
 PARAMETERS = {CONTEXT: {"tag": "v1"}}
+# E2 and E6 have ListenHTTP, a listen component; CDF refuses every swap to
+# such a flow on a deployment with no inbound connection unless told to
+# skip the check. Their senders post to localhost, so none is needed.
+LOCAL_LISTENERS = True
 
 # E2, E6, E8: how long the whole batch takes to send (or drain), whatever
 # N is; the redeploy goes out a minute or two in.

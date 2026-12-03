@@ -350,3 +350,41 @@ def test_a_race_sends_the_redeploy_before_the_batch(two_swaps, monkeypatch):
     assert record["fire"] == started + 12 * 60
     assert record["before"] == []
     assert record["verdict"] == "preserved (1000/1000)"
+
+
+@pytest.mark.parametrize("suite, skips", [(edge, True), (redeploy_basic, False)])
+def test_only_a_suite_with_local_listeners_skips_the_inbound_check(suite, skips, tmp_path, monkeypatch):
+    monkeypatch.setattr(config, "OUT_DIR", str(tmp_path))
+    args = lab.Lab(suite, live=False)._change_args("<v>", ONLY)
+
+    assert ("--ignore-deployment-inbound-configuration-checks" in args) == skips
+
+
+ONLY = edge.ONLY
+REJECTED = ("An error occurred: Flow has listen components but deployment has no inbound connection configured "
+            "(Status Code: 409; Error Code: CONFLICT; Service: dfworkload; Operation: changeFlowVersionInDeployment;)")
+
+
+def test_a_rejected_load_swap_aborts_with_cdfs_reason_and_is_not_stale(two_swaps, monkeypatch):
+    the_lab = two_swaps()
+    sent = []
+    monkeypatch.setattr(the_lab, "import_version", lambda path, variant, *a: f"<{variant}>")
+
+    def change_version(version, strategy, wait_minutes=None, watch=None):
+        sent.append(version)
+        return {"result": {"error": "The CDP CLI returned an error.", "stderr": REJECTED},
+                "facts": {"flow_version_crn": "<E1-fix>"}, "started": 0, "finished": 0}
+
+    monkeypatch.setattr(the_lab, "change_version", change_version)
+    record = lab.run_trial(the_lab, "E2", 1000, lead=12, settle=12)
+
+    assert sent == ["<E2-load>"]
+    assert "stale_load_swap" not in record
+    assert record["verdict"] == ("aborted: CDF rejected the load swap (Flow has listen components but deployment "
+                                 "has no inbound connection configured)")
+
+
+def test_an_api_rejection_does_not_send_anyone_to_check_keys():
+    from cdfx.cdp.client import hint_for
+
+    assert "keys" not in hint_for(REJECTED, 255).lower() and "CDP_ACCESS_KEY_ID" not in hint_for(REJECTED, 255)

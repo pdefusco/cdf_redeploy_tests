@@ -568,6 +568,12 @@ class Lab:
             # Only valid with this strategy: the CLI refuses it with the others.
             args += ["--wait-for-flow-to-stop-in-minutes", wait_minutes or STOP_WAIT_MINUTES]
 
+        if getattr(self.suite, "LOCAL_LISTENERS", False):
+            # CDF refuses a flow with a listen component (ListenHTTP) on a
+            # deployment with no inbound connection; the suite's listeners
+            # only take traffic from the same pod, on localhost.
+            args += ["--ignore-deployment-inbound-configuration-checks"]
+
         return args
 
     def _wait_for_change(self, started: float, watch: list, outcomes: int = 1) -> tuple:
@@ -860,12 +866,18 @@ def run_trial(lab: Lab, trial: str, n: int, lead: float, settle: float) -> dict:
 
     # After a refused swap, CDF's next one applied the refused version and
     # reported it complete (round 1, T4 and T5); the one after that landed.
-    if lab.live and swap["facts"].get("flow_version_crn") != load_version:
+    # A swap the CLI rejected outright was never taken up: nothing stale.
+    if lab.live and "error" not in swap.get("result", {}) and swap["facts"].get("flow_version_crn") != load_version:
         record["stale_load_swap"] = swap
         log("  [load] CDF applied an earlier version; sending the load swap again")
         swap = lab.change_version(load_version, "STOP_AND_EMPTY_QUEUES")
 
     record.update(fire=fire, cron=cron_at(fire), load_version=load_version, load_swap=swap)
+
+    if lab.live and "error" in swap.get("result", {}):
+        reason = (swap["result"].get("stderr") or swap["result"]["error"]).removeprefix("An error occurred: ")
+        record["verdict"] = f"aborted: CDF rejected the load swap ({reason.split(' (Status Code')[0]})"
+        return record
 
     if lab.live and swap["facts"].get("flow_version_crn") != load_version:
         record["verdict"] = (f"aborted: the load version did not apply (the flow runs "
