@@ -39,11 +39,12 @@ is lost or duplicated.
 
     E4  a parameter change, with no new flow version: two lanes of N/2, each
         held behind a stage that runs once a day; only "E4 Uses Tag" refers
-        to the parameter #{tag}. A stage that runs once a day moves one
-        FlowFile when the batch lands (W1's first live run: 999 staged, 1
-        held), and one more each time it is started, since a started
-        processor runs at once. So the held queues' counts before and after
-        the change show which stages it restarted (PROBES).
+        to the parameter #{tag}. A stage that runs once a day often moves
+        one FlowFile when the batch lands (999 staged, 1 held in T1-T3, W1;
+        not in T4), and one more each time it is started, since a started
+        processor runs at once (T3's refused swap: 1 held -> 2). So the held
+        queues' counts before and after the change show which stages it
+        restarted (PROBES).
 
     E3  a processor that will not stop: DebugFlow, holding its thread for
         15 minutes per FlowFile and ignoring NiFi's interrupt. The fix
