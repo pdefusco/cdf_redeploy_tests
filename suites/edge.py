@@ -98,6 +98,12 @@ is lost or duplicated.
     E8b the same, but the swap waits for the 3 nodes: the fix then spreads
         the batch over them, and the scale-down has to move what the
         leaving nodes hold.
+        Seen live: up to 3 nodes in ~110 s, the swap applied in 28 s, the
+        fix moved the batch into e8-held over 10 min (the total read 988-989
+        while it did, 1000 once it was done), and back to 1 node in ~84 s
+        with all N on the one node left. The KPIs give only the total across
+        nodes, so how the batch was spread is not read; round robin over 3
+        nodes puts about 2/3 on the two that left.
 
 Each trial's record has the queue readings taken while CDF works
 (redeploy.during). Unverified, and shown by the first live run: the
