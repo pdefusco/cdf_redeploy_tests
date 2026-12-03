@@ -7,7 +7,7 @@ import pytest
 from cdfx import config, lab
 from cdfx.builder.lib import check, iter_connections, iter_processors
 from cdfx.lab import connections_of, id_diff
-from suites import edge
+from suites import edge, redeploy_basic
 
 FIRE = time.time() + 600
 VARIANTS = edge.LOADS + edge.FIXES
@@ -42,6 +42,24 @@ def test_every_variant_carries_the_parameter_context(variant):
 
     assert list(definition["parameterContexts"]) == [edge.CONTEXT]
     assert definition["flowContents"]["processGroups"][0]["parameterContextName"] == edge.CONTEXT
+
+
+@pytest.mark.parametrize("suite, sent", [(edge, '[{"name": "cdfx-edge", "parameters": [{"name": "tag", "value": "v1"}]}]'),
+                                         (redeploy_basic, None)])
+def test_create_deployment_gives_every_parameter_a_value(suite, sent, tmp_path, monkeypatch):
+    monkeypatch.setattr(config, "OUT_DIR", str(tmp_path))
+    the_lab, written = lab.Lab(suite, live=False), []
+    monkeypatch.setattr(the_lab, "write", lambda plane, args, what: written.append(args) or {})
+    the_lab.create_deployment("<version>")
+    args = written[0]
+
+    assert (args[args.index("--parameter-groups") + 1] if "--parameter-groups" in args else None) == sent
+
+
+def test_the_flow_carries_the_values_create_deployment_sends():
+    context = build("load")["parameterContexts"][edge.CONTEXT]
+
+    assert {p["name"]: p["value"] for p in context["parameters"]} == edge.PARAMETERS[edge.CONTEXT]
 
 
 def test_the_groups_do_not_change_between_variants():

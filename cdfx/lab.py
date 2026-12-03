@@ -132,6 +132,13 @@ def version_crn(result: dict) -> str:
     return result.get("crn") or (result.get("flowVersion") or {}).get("crn") or ""
 
 
+def parameter_groups(groups: dict) -> str:
+    """{group: {parameter: value}} as the CLI's --parameter-groups JSON."""
+
+    return json.dumps([{"name": group, "parameters": [{"name": k, "value": v} for k, v in sorted(values.items())]}
+                       for group, values in sorted(groups.items())])
+
+
 def component_ids(metadata: dict) -> dict:
     """{(scope, component name): componentId} from the KPI metadata."""
 
@@ -410,6 +417,9 @@ class Lab:
 
                 return
 
+        # CDF wants a value for every parameter of the flow at creation,
+        # even one the flow definition already gives (edge).
+        parameters = getattr(self.suite, "PARAMETERS", None)
         result = self.write("df", [
             "create-deployment",
             "--service-crn", config.SERVICE_CRN or "<service-crn>",
@@ -419,6 +429,7 @@ class Lab:
             "--static-node-count", NODES,
             "--cfm-nifi-version", config.NIFI_VERSION,
             "--auto-start-flow",
+            *(["--parameter-groups", parameter_groups(parameters)] if parameters else []),
         ], "create the deployment")
 
         if not self.live:
@@ -645,12 +656,10 @@ class Lab:
         configuration = (require(self.client.flow_configuration(self.deployment, self.deployed_flow),
                                  "read the flow configuration")
                          if self.live else {"configurationVersion": "<configuration-version>"})
-        payload = [{"name": group, "parameters": [{"name": k, "value": v} for k, v in sorted(values.items())]}
-                   for group, values in sorted(groups.items())]
         result = self.write("dfworkload", [
             "update-flow-in-deployment", "--deployment-crn", self.deployment, "--deployed-flow-crn", self.deployed_flow,
             "--configuration-version", configuration.get("configurationVersion"),
-            "--parameter-groups", json.dumps(payload),
+            "--parameter-groups", parameter_groups(groups),
         ], "update the parameters")
 
         if not self.live or "error" in result:

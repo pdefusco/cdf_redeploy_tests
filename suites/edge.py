@@ -88,6 +88,9 @@ ONLY = "ONLY_RESTART_AFFECTED_COMPONENTS"
 # The parameter context every variant carries, so that E4 can change a
 # value in place; CDF shows it as a parameter group of the same name.
 CONTEXT = "cdfx-edge"
+# Its values in every flow version, and at create-deployment, which wants
+# a value for each parameter even though the flow definition gives one.
+PARAMETERS = {CONTEXT: {"tag": "v1"}}
 
 # E2, E6, E8: how long the whole batch takes to send (or drain), whatever
 # N is; the redeploy goes out a minute or two in.
@@ -300,4 +303,4 @@ def build(variant: str, fire: float, n: int) -> dict:
     sink(pg, "park", "EXP Park", scheduled_state="DISABLED")
     LANES["E9" if variant == "load" else variant.split("-")[0]](pg, variant, fire, n)
 
-    return flow_definition(root, [parameter_context(CONTEXT, {"tag": "v1"}, "Edge tests: E4 changes tag in place.")])
+    return flow_definition(root, [parameter_context(CONTEXT, PARAMETERS[CONTEXT], "Edge tests: E4 changes tag in place.")])
