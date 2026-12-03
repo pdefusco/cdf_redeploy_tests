@@ -273,6 +273,14 @@ def outcome(environment: str, record: dict) -> str:
     if end:
         parts.append(f"CDF: {end}")
 
+    # The swap that loads the batch, right after a refused one, applied an
+    # earlier version than it asked for (round 1's stale-version bug).
+    stale = ((record.get("stale_load_swap") or {}).get("facts") or {}).get("flow_version")
+    asked = ((record.get("load_swap") or {}).get("facts") or {}).get("flow_version")
+
+    if stale is not None:
+        parts.append(f"stale version: the load swap asked for v.{asked} and CDF applied v.{stale}; sent again")
+
     return f"{'; '.join(parts)} ({ROUND_LABELS.get(environment, environment)}, " \
            f"{started[:4]}-{started[4:6]}-{started[6:8]})"
 

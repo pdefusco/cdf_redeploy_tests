@@ -72,3 +72,11 @@ def test_live_needs_the_live_client(monkeypatch):
 
     with pytest.raises(SystemExit, match="CDFX_DF_CLIENT=live"):
         lab.Lab(redeploy_basic, live=True)
+
+
+def test_the_report_shows_a_stale_load_swap():
+    record = {"verdict": "preserved (1000/1000)", "started": "20261203T004728Z",
+              "stale_load_swap": {"facts": {"flow_version": 7}}, "load_swap": {"facts": {"flow_version": 8}}}
+
+    assert "stale version: the load swap asked for v.8 and CDF applied v.7; sent again" in run.outcome("pdf1130", record)
+    assert "stale" not in run.outcome("pdf1130", {"verdict": "preserved (1000/1000)", "started": "20261203T004728Z"})
