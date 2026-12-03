@@ -59,6 +59,12 @@ is lost or duplicated.
         (15 min): CDF waited for the thread, did not kill it, kept all N.
     E3b the same with a 60-minute pause, to see whether CDF gives up on a
         thread that outlasts its own patience (the harness waits 90 min).
+        Seen live: CDF took the swap up 4.7 min into the pause and gave up
+        15.1 min later: FAILED_TO_CHANGE_FLOW_VERSION, "Activity
+        'ChangeFlowVersionActivities::waitForProcessGroupReplaceRequestTo
+        Complete' timed out". So CDF waits about 15 min for NiFi (E3's
+        11.1 min was inside it). Still on the load version, all N kept,
+        the deployment itself GOOD_HEALTH.
 
     E7  a race. The fix removes e7-moved, which is empty when the redeploy
         is sent: the batch fires 30 s (E7b: 10 s) later and fills it while
