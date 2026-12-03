@@ -637,7 +637,7 @@ class Lab:
 
     def restart(self) -> dict:
         started = self.now()
-        result = self.write("df", ["restart-deployment", "--deployment-crn", self.deployment],
+        result = self.write("dfworkload", ["restart-deployment", "--deployment-crn", self.deployment],
                             "restart the deployment")
 
         if not self.live or "error" in result:
