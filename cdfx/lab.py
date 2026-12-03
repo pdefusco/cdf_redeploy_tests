@@ -67,6 +67,7 @@ class Trial:
     scale_wait: bool = False    # "scale": swap once the new nodes are up, not gap_seconds after asking
     until_empty: str | None = None    # after the redeploy, read until this connection is empty too
     deadline_minutes: int | None = None   # how long to wait for the swap's outcome; DEPLOY_DEADLINE if unset
+    drains: bool = False        # the batch leaves the flow, so count what is still queued, not against n
 
 
 def log(message: str = "") -> None:
@@ -788,11 +789,13 @@ class Lab:
 
         return out
 
-    def settle(self, connections: list, since: float, minutes: float, until=None, empty: str | None = None) -> list:
+    def settle(self, connections: list, since: float, minutes: float, until=None, empty: str | None = None,
+               hold: bool = True) -> list:
         """
         Read the gauges every minute until two readings in a row give the
-        same total (and `until(total)` holds, when given, and `empty` reads
-        0, when given) or `minutes` pass.
+        same total (unless not `hold`, for a flow that drains as it is
+        read), and `until(total)` holds, when given, and `empty` reads 0,
+        when given; or until `minutes` pass.
         """
 
         if not self.live:
@@ -809,7 +812,7 @@ class Lab:
             log(f"  [read] total {total if total is not None else '(no fresh sample)'}  "
                 + "  ".join(f"{c}={r['queued_count']}" for c, r in reading.items()))
 
-            steady = len(readings) > 1 and total is not None and total == readings[-2]["total"]
+            steady = not hold or (len(readings) > 1 and total is not None and total == readings[-2]["total"])
             drained = empty is None or (reading.get(empty) or {}).get("queued_count") == 0
 
             if steady and drained and (until is None or until(total)):
@@ -853,7 +856,7 @@ def run_trial(lab: Lab, trial: str, n: int, lead: float, settle: float) -> dict:
     stamp = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime()) if lab.live else "dry-run"
     record = {"suite": suite.SUITE, "trial": trial, "mechanism": spec.mechanism, "strategy": spec.strategy,
               "fix": spec.fix, "wait_minutes": spec.wait_minutes, "load": spec.load, "n": n, "started": stamp,
-              "then": spec.then, "race_seconds": spec.race_seconds, "scale_to": spec.scale_to,
+              "then": spec.then, "race_seconds": spec.race_seconds, "scale_to": spec.scale_to, "drains": spec.drains,
               "live": lab.live, "environment": config.ENV_LABEL, "nifi_version": config.NIFI_VERSION}
     log(f"\n=== {suite.SUITE} {trial}: {spec.mechanism} {spec.strategy or ''} {spec.fix or ''} ===")
 
@@ -920,9 +923,17 @@ def run_trial(lab: Lab, trial: str, n: int, lead: float, settle: float) -> dict:
             log(f"  [fill] batch of {n} due at {time.strftime('%H:%M', time.gmtime(fire))} UTC")
             lab.sleep(max(0.0, fire - lab.now()) + 30)
 
-        record["before"] = lab.settle(connections_of(load), fire + 60, settle, until=lambda total: total == n)
+        # A batch that drains as it lands never reads N, nor the same twice:
+        # it is in once it shows.
+        if spec.drains:
+            record["before"] = lab.settle(connections_of(load), fire + 60, settle, hold=False,
+                                          until=lambda total: bool(total))
+        else:
+            record["before"] = lab.settle(connections_of(load), fire + 60, settle, until=lambda total: total == n)
 
-        if lab.live and (not record["before"] or record["before"][-1]["total"] != n):
+        shown = (record["before"] or [{}])[-1].get("total")
+
+        if lab.live and not (shown if spec.drains else shown == n):
             record["verdict"] = "aborted: the batch never showed in full (is the NiFi clock UTC? see record.before)"
             return record
 
@@ -1074,6 +1085,14 @@ def verdict(record: dict) -> str:
     n = record["n"]
     counted = count_text((record.get("after") or [{}])[-1].get("total"), n)
     redeploy = record.get("redeploy") or {}
+
+    # The batch was meant to leave: what counts is how much was still in
+    # the flow when CDF answered.
+    if record.get("drains"):
+        counts = [[c.get("queued_count") for c in r["connections"].values()]
+                  for r in redeploy.get("during") or [] if r.get("connections")]
+        counts = [c for c in counts if c and None not in c]
+        counted = f"{round(sum(counts[-1])) if counts else 'unknown'} of {n} still queued at the last reading before CDF answered"
 
     # How long CDF took against the wait it was given is the point of a
     # STOP_AND_PROCESS_DATA trial.

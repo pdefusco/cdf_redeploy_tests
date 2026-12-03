@@ -63,9 +63,29 @@ def test_w2_drains_inside_its_wait_whatever_n(n):
     assert 5 * 60 < drain < spec.wait_minutes * 60 - 3 * 60
 
 
-def test_both_trials_use_stop_and_process_data_with_their_own_wait():
+@pytest.mark.parametrize("n", (100, wait_timeout.DEFAULT_N, wait_timeout.MAX_N))
+def test_w3_empties_between_cdfs_15_minutes_and_its_wait_whatever_n(n):
+    spec = wait_timeout.TRIALS["W3"]
+    drain = n * seconds(period_of(spec.load, n))
+
+    # Left after a swap sent 2-4 minutes into the batch: past 15 min by a
+    # margin, and inside the wait by one.
+    assert 15 * 60 + 3 * 60 < drain - 4 * 60 < drain - 2 * 60 < spec.wait_minutes * 60 - 5 * 60
+
+
+def test_only_w3s_load_lets_the_batch_leave():
+    def park(variant):
+        return next(p["scheduledState"] for _, _, p in iter_processors(build(variant)) if p["name"] == "EXP Park")
+
+    assert {v: park(v) for v in VARIANTS} == {"load": "DISABLED", "load-draining": "DISABLED",
+                                              "load-through": "ENABLED", "F1": "DISABLED"}
+    assert wait_timeout.TRIALS["W3"].drains and not any(s.drains for t, s in wait_timeout.TRIALS.items() if t != "W3")
+
+
+def test_every_trial_uses_stop_and_process_data_with_its_own_wait():
     assert {t: (s.strategy, s.wait_minutes) for t, s in wait_timeout.TRIALS.items()} == {
-        "W1": ("STOP_AND_PROCESS_DATA", 1), "W2": ("STOP_AND_PROCESS_DATA", 15)}
+        "W1": ("STOP_AND_PROCESS_DATA", 1), "W2": ("STOP_AND_PROCESS_DATA", 15),
+        "W3": ("STOP_AND_PROCESS_DATA", 30)}
 
 
 # ---------------------------------------------------------------------
@@ -152,3 +172,45 @@ def test_the_verdict_gives_the_swap_time_against_the_wait():
 
     record.update(strategy="ONLY_RESTART_AFFECTED_COMPONENTS", wait_minutes=None)
     assert lab.verdict(record) == "preserved (1000/1000)"
+
+
+def test_a_draining_trials_verdict_gives_what_was_left_when_cdf_answered():
+    def during(staged, held):
+        return {"connections": {"exp-staged": {"queued_count": staged}, "exp-held": {"queued_count": held}}}
+
+    record = {"live": True, "n": 1000, "applied": True, "strategy": "STOP_AND_PROCESS_DATA", "wait_minutes": 30,
+              "drains": True, "after": [{"total": 0}],
+              "redeploy": {"started": 0, "finished": 21 * 60,
+                           "during": [during(900.0, 0.0), during(40.0, 1.0), {"error": "x"}, during(None, 0.0)]}}
+
+    assert lab.verdict(record) == ("41 of 1000 still queued at the last reading before CDF answered; "
+                                   "the swap took 21.0 min (wait 30)")
+
+    record.update(applied=False, redeploy=dict(record["redeploy"], finished=15 * 60,
+                                               facts={"state": "BAD_HEALTH", "detailed_state": "FAILED_X"}))
+    assert lab.verdict(record).startswith("change not applied (BAD_HEALTH FAILED_X); 41 of 1000 still queued")
+
+
+def test_a_draining_load_is_in_once_it_shows_not_when_it_holds_n(fake_lab, monkeypatch):
+    # The empty check before the batch reads 0; the batch then shows 870
+    # and draining, never the same twice.
+    shown = []
+
+    def settle(connections, since, minutes, until=None, empty=None, hold=True):
+        total = 0 if until and until(0) else 870
+        shown.append((hold, until(total) if until else None))
+
+        return [{"total": total}]
+
+    monkeypatch.setattr(fake_lab, "settle", settle)
+    monkeypatch.setattr(fake_lab, "import_version", lambda *a: "<v>")
+    monkeypatch.setattr(fake_lab, "change_version", lambda *a, **k: {"result": {}, "facts": {"flow_version_crn": "<v>"},
+                                                                    "finished": fake_lab.now(), "during": []})
+    monkeypatch.setattr(fake_lab, "ensure_kpis", lambda c: None)
+    monkeypatch.setattr(fake_lab, "running_connections", lambda f: ["exp-held", "exp-staged"])
+    monkeypatch.setattr(fake_lab, "evidence", lambda: {})
+    monkeypatch.setattr(lab, "verdict", lambda r: "v")
+    record = lab.run_trial(fake_lab, "W3", 1000, 1, 1)
+
+    assert "aborted" not in record["verdict"]
+    assert shown[1] == (False, True)
