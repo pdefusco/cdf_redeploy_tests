@@ -54,7 +54,9 @@ is lost or duplicated.
 
     E3  a processor that will not stop: DebugFlow, holding its thread for
         15 minutes per FlowFile and ignoring NiFi's interrupt. The fix
-        changes it, so the redeploy has to stop it.
+        changes it, so the redeploy has to stop it. Seen live: the swap,
+        sent 3.8 min into the pause, took 11.1 min, ending as the pause did
+        (15 min): CDF waited for the thread, did not kill it, kept all N.
 
     E7  a race. The fix removes e7-moved, which is empty when the redeploy
         is sent: the batch fires 30 s (E7b: 10 s) later and fills it while
