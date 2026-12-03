@@ -911,7 +911,6 @@ def run_trial(lab: Lab, trial: str, n: int, lead: float, settle: float) -> dict:
         if lab.live:
             log(f"  [race] batch of {n} due at {time.strftime('%H:%M:%S', time.gmtime(fire))} UTC; "
                 f"redeploying {spec.race_seconds} s before it")
-            lab.sleep(max(0.0, due - lab.now()))
 
         record["before"] = []
 
@@ -942,6 +941,13 @@ def run_trial(lab: Lab, trial: str, n: int, lead: float, settle: float) -> dict:
         watch = sorted(set(watch) | set(connections_of(definition)))
 
     fix_version, then_version = versions.get("fix", ""), versions.get("then", "")
+
+    # A race's clock starts at the swap, not at the import before it (E7's
+    # first run waited, then imported for 12 s: the swap went out 18 s
+    # before the batch, not 30).
+    if race and lab.live:
+        lab.sleep(max(0.0, due - lab.now()))
+        record["sent_before_fire"] = round(fire - lab.now(), 1)
 
     if spec.mechanism == "change" and spec.then:
         outcome = lab.change_twice(fix_version, then_version, spec.strategy, spec.gap_seconds, watch=watch)

@@ -64,6 +64,12 @@ is lost or duplicated.
         is sent: the batch fires 30 s (E7b: 10 s) later and fills it while
         CDF works on the swap.
           Source -[e7-staged]-> Mover -[e7-moved]-> Broken (1 day) -[e7-held]-> Park
+        Seen live: the swap went out 18 s before the batch (the harness
+        counted the 30 s from before the import), CDF took it up 13 s
+        before the batch, and NiFi refused it 4 s after the batch fired:
+        "the connection currently has data in the queue". Kept all N, still
+        on the load version. NiFi checks the queues when it applies the
+        flow, not when the swap is sent.
 
     E9  two redeploys 5 s apart, without waiting for the first, on the plain
         flow (the "load" variant):

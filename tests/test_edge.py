@@ -365,11 +365,16 @@ def test_run_trial_passes_the_trials_deadline_on(two_swaps, monkeypatch):
     assert seen == {"<E3-load-long>": None, "<E3-fix>": 90}
 
 
-def test_a_race_sends_the_redeploy_before_the_batch(two_swaps, monkeypatch):
+@pytest.mark.parametrize("import_seconds", [0, 12])
+def test_a_race_sends_the_redeploy_before_the_batch(two_swaps, monkeypatch, import_seconds):
     the_lab = two_swaps()
     sent = {}
 
-    monkeypatch.setattr(the_lab, "import_version", lambda path, variant, *a: f"<{variant}>")
+    def import_version(path, variant, *a):
+        the_lab.sleep(import_seconds)
+        return f"<{variant}>"
+
+    monkeypatch.setattr(the_lab, "import_version", import_version)
     monkeypatch.setattr(the_lab, "ensure_kpis", lambda connections: None)
     monkeypatch.setattr(the_lab, "evidence", lambda: {})
     monkeypatch.setattr(the_lab, "settle", lambda connections, since, minutes, until=None, empty=None:
@@ -383,7 +388,7 @@ def test_a_race_sends_the_redeploy_before_the_batch(two_swaps, monkeypatch):
     started = the_lab.now()
     record = lab.run_trial(the_lab, "E7", 1000, lead=12, settle=12)
 
-    assert record["fire"] - sent["<E7-fix>"] == 30
+    assert record["fire"] - sent["<E7-fix>"] == record["sent_before_fire"] == 30
     assert record["fire"] == started + 12 * 60
     assert record["before"] == []
     assert record["verdict"] == "preserved (1000/1000)"
