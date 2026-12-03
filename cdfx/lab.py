@@ -64,6 +64,7 @@ class Trial:
     gap_seconds: int = 5        # between the two swaps ("then"), or the scale and the swap ("scale")
     parameters: dict | None = None    # "parameters": {group: {name: value}}; each run makes the values unique
     scale_to: int | None = None # "scale": the node count asked for just before the swap
+    scale_wait: bool = False    # "scale": swap once the new nodes are up, not gap_seconds after asking
     until_empty: str | None = None    # after the redeploy, read until this connection is empty too
     deadline_minutes: int | None = None   # how long to wait for the swap's outcome; DEPLOY_DEADLINE if unset
 
@@ -964,7 +965,13 @@ def run_trial(lab: Lab, trial: str, n: int, lead: float, settle: float) -> dict:
 
     elif spec.mechanism == "scale":
         scaled = lab.scale(spec.scale_to)
-        lab.sleep(spec.gap_seconds)
+
+        # CDF refuses a swap while it scales (E8: 500, "not in a state to
+        # allow new flow deployments").
+        if spec.scale_wait:
+            scaled["deployment_state"] = lab.wait_for_deployment()
+        else:
+            lab.sleep(spec.gap_seconds)
         outcome = lab.change_version(fix_version, spec.strategy, spec.wait_minutes, watch=watch,
                                      deadline_minutes=spec.deadline_minutes)
         outcome.update(scale=scaled, deployment_state=lab.wait_for_deployment(),
@@ -1098,8 +1105,9 @@ def verdict(record: dict) -> str:
 
     if not record.get("applied"):
         facts = redeploy.get("facts") or {}
-        error = (redeploy.get("result") or {}).get("error")
-        why = error or f"{facts.get('state')} {facts.get('detailed_state') or ''}".strip()
+        result = redeploy.get("result") or {}
+        why = cli_reason(result) if "error" in result else \
+            f"{facts.get('state')} {facts.get('detailed_state') or ''}".strip()
 
         return f"change not applied ({why}); {counted}"
 

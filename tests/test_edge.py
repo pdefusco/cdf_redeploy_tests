@@ -383,6 +383,56 @@ def test_run_trial_passes_the_trials_deadline_on(two_swaps, monkeypatch):
     assert seen == {"<E3-load-long>": None, "<E3-fix>": 90}
 
 
+@pytest.mark.parametrize("trial, order", [
+    ("E8", ["scale 3", "sleep 5", "swap", "wait", "scale 1", "wait"]),
+    ("E8b", ["scale 3", "wait", "swap", "wait", "scale 1", "wait"]),
+])
+def test_a_scale_trial_swaps_after_the_gap_or_once_the_nodes_are_up(two_swaps, monkeypatch, trial, order):
+    the_lab = two_swaps()
+    done = []
+    monkeypatch.setattr(the_lab, "import_version", lambda path, variant, *a: f"<{variant}>")
+    monkeypatch.setattr(the_lab, "ensure_kpis", lambda connections: None)
+    monkeypatch.setattr(the_lab, "evidence", lambda: {})
+    monkeypatch.setattr(the_lab, "settle", lambda connections, since, minutes, until=None, empty=None:
+                        [{"total": 0 if until and until(0) else 1000, "connections": {}}])
+
+    def change_version(version, strategy, wait_minutes=None, watch=None, **_):
+        if version == "<E8-fix>":
+            done.append("swap")
+        return {"facts": {"flow_version_crn": version}, "started": the_lab.now(), "finished": the_lab.now()}
+
+    def scale(nodes):
+        done.append(f"scale {nodes}")
+        return {"nodes": nodes}
+
+    def wait_for_deployment():
+        done.append("wait")
+        return "GOOD_HEALTH"
+
+    def sleep(seconds):
+        if done and done[-1].startswith("scale"):
+            done.append(f"sleep {seconds}")
+
+    monkeypatch.setattr(the_lab, "change_version", change_version)
+    monkeypatch.setattr(the_lab, "scale", scale)
+    monkeypatch.setattr(the_lab, "wait_for_deployment", wait_for_deployment)
+    monkeypatch.setattr(the_lab, "sleep", sleep)
+    lab.run_trial(the_lab, trial, 1000, lead=12, settle=12)
+
+    assert done == order
+
+
+def test_the_verdict_gives_cdfs_reason_for_a_swap_it_turned_away():
+    # E8 live: the swap sent 5 s into a scale-up.
+    stderr = ("An error occurred: UNAVAILABLE: Deployment 'cdfx-edge' is not in a state to allow new flow "
+              "deployments (Status Code: 500; Error Code: UNKNOWN; Service: df; Operation: initiateFlowInDeployment;)")
+    record = {"live": True, "n": 1000, "applied": False, "after": [{"total": 1000}],
+              "redeploy": {"result": {"error": "The CDP CLI returned an error.", "stderr": stderr}}}
+
+    assert lab.verdict(record) == ("change not applied (500: UNAVAILABLE: Deployment 'cdfx-edge' is not in a state "
+                                   "to allow new flow deployments); preserved (1000/1000)")
+
+
 @pytest.mark.parametrize("import_seconds", [0, 12])
 def test_a_race_sends_the_redeploy_before_the_batch(two_swaps, monkeypatch, import_seconds):
     the_lab = two_swaps()

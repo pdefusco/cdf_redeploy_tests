@@ -8,6 +8,7 @@ and tests/test_scrub.py runs it over everything under results/.
 
     crn:cdp:df:us-west-1:<36-char account id>:...   -> crn:cdp:df:us-west-1:<account>:...
     crn:altus:iam:us-west-1:<account>:user:<id>      -> crn:altus:iam:us-west-1:<account>:user:<user>
+    "deployedByUsername": "someone"                  -> "deployedByUsername": "<user>"
     10.1.2.3                                         -> <ip>
     someone@example.com                              -> <email>
     *.cloudera.site, *.amazonaws.com                 -> <host>
@@ -28,6 +29,10 @@ ACCOUNT = re.compile(rf"(crn:[a-z]+:[a-z0-9-]+:[a-z0-9-]*:)({UUID})")
 USER = re.compile(rf"(crn:[a-z]+:iam:[a-z0-9-]*:[^:\s\"]+:user:){UUID}")
 IP = re.compile(r"(?<![\w.])\d{1,3}(?:\.\d{1,3}){3}(?![\w.-])")
 EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
+# CDF's *Username fields (deployedByUsername, lastUpdatedByUsername), as
+# a value under that key or as JSON inside a string (a CLI error's text).
+USERNAME_KEY = re.compile(r"\w*user_?name", re.IGNORECASE)
+USERNAME = re.compile(r'("\w*[Uu]ser_?[Nn]ame\\?"\s*:\s*\\?")(?!<user>)([^"\\]+)')
 HOST = re.compile(r"\b[\w-]+(?:\.[\w-]+)*\.(?:cloudera\.site|amazonaws\.com|cloudera\.com\.internal)\b")
 
 
@@ -50,6 +55,7 @@ def _extra() -> tuple:
 
 def scrub_text(text: str) -> str:
     text = USER.sub(r"\1<user>", text)
+    text = USERNAME.sub(r"\1<user>", text)
     text = ACCOUNT.sub(r"\1<account>", text)
 
     for account in _accounts():
@@ -69,7 +75,8 @@ def scrub(value):
     """`value` (any JSON) with every string scrubbed, keys included."""
 
     if isinstance(value, dict):
-        return {scrub_text(k): scrub(v) for k, v in value.items()}
+        return {scrub_text(k): "<user>" if USERNAME_KEY.fullmatch(k) and isinstance(v, str) and v else scrub(v)
+                for k, v in value.items()}
 
     if isinstance(value, list):
         return [scrub(v) for v in value]
@@ -83,7 +90,7 @@ def scrub(value):
 def leaks(text: str) -> list:
     """What in `text` scrub would still replace; [] when it is clean."""
 
-    found = [m.group(0) for pattern in (ACCOUNT, USER, EMAIL, HOST, IP) for m in pattern.finditer(text)]
+    found = [m.group(0) for pattern in (ACCOUNT, USER, USERNAME, EMAIL, HOST, IP) for m in pattern.finditer(text)]
 
     return found + [item for item in _extra() + tuple(_accounts()) if item in text]
 

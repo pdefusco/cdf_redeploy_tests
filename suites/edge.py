@@ -91,7 +91,13 @@ is lost or duplicated.
         and the swap sent 5 s later. The batch is made on the primary node
         and its held queue is load balanced (round robin), so FlowFiles
         spread to the new nodes; then the deployment goes back to 1 node,
-        and the count is read again.
+        and the count is read again. Seen live: CDF refused the swap at
+        once (500, "Deployment 'cdfx-edge' is not in a state to allow new
+        flow deployments"), scaled to 3 in 144 s and back in 46 s; the
+        fix never ran, so nothing spread, and all N were kept.
+    E8b the same, but the swap waits for the 3 nodes: the fix then spreads
+        the batch over them, and the scale-down has to move what the
+        leaving nodes hold.
 
 Each trial's record has the queue readings taken while CDF works
 (redeploy.during). Unverified, and shown by the first live run: the
@@ -186,6 +192,10 @@ TRIALS = {
                 "Scale 1 -> 3 nodes, swap 5 s later, then back to 1 node: are FlowFiles on the new nodes kept "
                 "through the swap and through the scale-down?",
                 load="E8-load", scale_to=3, until_empty="e8-staged"),
+    "E8b": Trial("scale", ONLY, "E8-fix",
+                 "Scale 1 -> 3 nodes and wait for them, then swap: the fix spreads the batch over the 3 nodes. Back "
+                 "to 1 node: are the FlowFiles on the nodes that leave kept?",
+                 load="E8-load", scale_to=3, scale_wait=True, until_empty="e8-staged"),
 }
 
 LOADS = ("load", "E1-load", "E2-load", "E6-load", "E5-load", "E4-load", "E3-load", "E3-load-long", "E7-load", "E8-load")

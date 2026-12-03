@@ -1,6 +1,7 @@
 """Nothing under results/ may carry an account id, IP address, email or tenant hostname."""
 
 import glob
+import json
 import os
 
 import pytest
@@ -31,6 +32,17 @@ def test_this_clones_account_id_goes_wherever_it_appears(monkeypatch):
 
     assert leaks(text) == [ACCOUNT]
     assert scrub_text(text) == "a shape no rule knows: account/<account>/x"
+
+
+def test_cdfs_username_fields_go():
+    # update-deployment answers with lastUpdatedByUsername; the flow facts carry deployedByUsername.
+    value = {"deploymentConfiguration": {"lastUpdatedByUsername": "someone", "name": "cdfx-edge"},
+             "deployedByUsername": "someone", "stderr": '{"lastUpdatedByUsername": "someone"}'}
+    scrubbed = scrub(value)
+
+    assert scrubbed == {"deploymentConfiguration": {"lastUpdatedByUsername": "<user>", "name": "cdfx-edge"},
+                        "deployedByUsername": "<user>", "stderr": '{"lastUpdatedByUsername": "<user>"}'}
+    assert leaks(json.dumps(value)) and not leaks(json.dumps(scrubbed))
 
 
 def test_ips_emails_and_hosts_go():

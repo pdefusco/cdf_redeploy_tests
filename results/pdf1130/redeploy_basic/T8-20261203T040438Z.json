@@ -658,7 +658,7 @@
         "creatorCrn": "crn:altus:iam:us-west-1:<account>:user:<user>",
         "crn": "crn:cdp:df:us-west-1:<account>:deployment:bd870233-2abe-40c3-9cd9-d7bcdae76960/eec08ae6-9971-428d-a795-2d43ca512c68",
         "deployedByName": "Paul de Fusco",
-        "deployedByUsername": "pauldefusco",
+        "deployedByUsername": "<user>",
         "deployedFlows": [
           {
             "activeErrorAlertCount": 0,
@@ -672,7 +672,7 @@
             "creatorCrn": "crn:altus:iam:us-west-1:<account>:user:<user>",
             "crn": "crn:cdp:df:us-west-1:<account>:deployedFlow:bd870233-2abe-40c3-9cd9-d7bcdae76960/102e9d77-eda4-4bf0-a57b-4e351579d6e6",
             "deployedByName": "Paul de Fusco",
-            "deployedByUsername": "pauldefusco",
+            "deployedByUsername": "<user>",
             "deploymentId": "eec08ae6-9971-428d-a795-2d43ca512c68",
             "deploymentName": "cdfx-redeploy_basic",
             "flowCrn": "crn:cdp:df:us-west-1:<account>:flow:cdfx-redeploy_basic",
