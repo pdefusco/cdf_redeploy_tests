@@ -68,11 +68,11 @@ is lost or duplicated.
         Afterwards (read-only watch, 2 min readings): between 22:18 and
         22:20 UTC, when the stuck thread would have ended, all N left
         e3-staged and reached e3-held, past a Stuck that on the load
-        version holds each FlowFile 60 min. So NiFi seems to have finished
-        the abandoned replace late and is running the fix, while CDF still
-        shows the load version and FAILED_TO_CHANGE_FLOW_VERSION, with no
-        new event through 22:41. Inferred from the counts; not yet checked
-        in the NiFi UI.
+        version holds each FlowFile 60 min. NiFi had finished the abandoned
+        replace late: its UI showed Stuck's OnTrigger Pause Time at 0 sec,
+        the fix's value. CDF still showed the load version and
+        FAILED_TO_CHANGE_FLOW_VERSION, with no new event, at 23:25, over an
+        hour later. A swap CDF marks failed is not cancelled in NiFi.
 
     E7  a race. The fix removes e7-moved, which is empty when the redeploy
         is sent: the batch fires 30 s (E7b: 10 s) later and fills it while
