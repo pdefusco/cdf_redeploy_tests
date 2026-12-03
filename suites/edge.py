@@ -41,6 +41,7 @@ is lost or duplicated.
         E5's fix replaces the lister with one under a new identifier (a new
         processor to NiFi, with no state): if it lists every file again,
         the total doubles. E5b's fix only renames it, keeping the identifier.
+        Seen live: E5 doubled (2000 for 1000).
 
     E4  a parameter change, with no new flow version: two lanes of N/2, each
         held behind a stage that runs once a day; only "E4 Uses Tag" refers

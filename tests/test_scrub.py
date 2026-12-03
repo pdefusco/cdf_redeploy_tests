@@ -17,6 +17,22 @@ def test_the_account_id_goes_and_the_rest_of_the_crn_stays():
     assert scrub_text(crn) == "crn:cdp:df:us-west-1:<account>:flow:cdfx-redeploy_basic/v.3"
 
 
+def test_a_users_crn_loses_the_account_and_the_user():
+    # restart-deployment answers with the deployment's creatorCrn.
+    crn = f"crn:altus:iam:us-west-1:{ACCOUNT}:user:11d25580-5c57-498d-0000-0123456789ab"
+
+    assert scrub_text(crn) == "crn:altus:iam:us-west-1:<account>:user:<user>"
+    assert leaks(crn) and not leaks(scrub_text(crn))
+
+
+def test_this_clones_account_id_goes_wherever_it_appears(monkeypatch):
+    monkeypatch.setenv("CDFX_ENVIRONMENT_CRN", f"crn:cdp:environments:us-west-1:{ACCOUNT}:environment:e")
+    text = f"a shape no rule knows: account/{ACCOUNT}/x"
+
+    assert leaks(text) == [ACCOUNT]
+    assert scrub_text(text) == "a shape no rule knows: account/<account>/x"
+
+
 def test_ips_emails_and_hosts_go():
     text = "from 10.1.22.3 by someone@example.com at nifi-0.abc.dfx.cloudera.site"
 

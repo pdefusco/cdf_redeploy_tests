@@ -7,12 +7,14 @@ user's email. `scrub` replaces them; `leaks` finds any that are left,
 and tests/test_scrub.py runs it over everything under results/.
 
     crn:cdp:df:us-west-1:<36-char account id>:...   -> crn:cdp:df:us-west-1:<account>:...
+    crn:altus:iam:us-west-1:<account>:user:<id>      -> crn:altus:iam:us-west-1:<account>:user:<user>
     10.1.2.3                                         -> <ip>
     someone@example.com                              -> <email>
     *.cloudera.site, *.amazonaws.com                 -> <host>
 
 NiFi versions such as 2.6.0.4.12.0.2-1 have more than four parts and are
-left alone. Anything else to hide goes in CDFX_SCRUB_EXTRA (comma
+left alone. The account id in this clone's own CRNs (the environment and
+.env) is replaced wherever it appears, whatever the CRN shape. Anything else to hide goes in CDFX_SCRUB_EXTRA (comma
 separated), each replaced by <redacted>.
 """
 
@@ -20,10 +22,26 @@ import json
 import os
 import re
 
-ACCOUNT = re.compile(r"(crn:cdp:[a-z0-9-]+:[a-z0-9-]+:)[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
+UUID = r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+# Any partition: CDF's own CRNs are crn:cdp:..., a user's (creatorCrn) crn:altus:iam:...
+ACCOUNT = re.compile(rf"(crn:[a-z]+:[a-z0-9-]+:[a-z0-9-]*:)({UUID})")
+USER = re.compile(rf"(crn:[a-z]+:iam:[a-z0-9-]*:[^:\s\"]+:user:){UUID}")
 IP = re.compile(r"(?<![\w.])\d{1,3}(?:\.\d{1,3}){3}(?![\w.-])")
 EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
 HOST = re.compile(r"\b[\w-]+(?:\.[\w-]+)*\.(?:cloudera\.site|amazonaws\.com|cloudera\.com\.internal)\b")
+
+
+def _accounts() -> set:
+    """The account ids in this clone's own CRNs. Pytest leaves .env out of the environment, so read it too."""
+
+    text = " ".join(os.environ.get(name, "") for name in ("CDFX_SERVICE_CRN", "CDFX_ENVIRONMENT_CRN"))
+    dotenv = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".env")
+
+    if os.path.exists(dotenv):
+        with open(dotenv) as handle:
+            text += handle.read()
+
+    return {m.group(2) for m in ACCOUNT.finditer(text)}
 
 
 def _extra() -> tuple:
@@ -31,7 +49,12 @@ def _extra() -> tuple:
 
 
 def scrub_text(text: str) -> str:
+    text = USER.sub(r"\1<user>", text)
     text = ACCOUNT.sub(r"\1<account>", text)
+
+    for account in _accounts():
+        text = text.replace(account, "<account>")
+
     text = EMAIL.sub("<email>", text)
     text = HOST.sub("<host>", text)
     text = IP.sub("<ip>", text)
@@ -60,9 +83,9 @@ def scrub(value):
 def leaks(text: str) -> list:
     """What in `text` scrub would still replace; [] when it is clean."""
 
-    found = [m.group(0) for pattern in (ACCOUNT, EMAIL, HOST, IP) for m in pattern.finditer(text)]
+    found = [m.group(0) for pattern in (ACCOUNT, USER, EMAIL, HOST, IP) for m in pattern.finditer(text)]
 
-    return found + [item for item in _extra() if item in text]
+    return found + [item for item in _extra() + tuple(_accounts()) if item in text]
 
 
 def write_scrubbed(path: str, value) -> str:
