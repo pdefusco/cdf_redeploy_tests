@@ -50,7 +50,7 @@ is lost or duplicated.
         not in T4), and one more each time it is started, since a started
         processor runs at once (T3's refused swap: 1 held -> 2). So the held
         queues' counts before and after the change show which stages it
-        restarted (PROBES).
+        restarted (PROBES). Seen live: only E4 Uses Tag restarted.
 
     E3  a processor that will not stop: DebugFlow, holding its thread for
         15 minutes per FlowFile and ignoring NiFi's interrupt. The fix
