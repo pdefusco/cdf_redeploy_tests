@@ -70,6 +70,9 @@ is lost or duplicated.
         "the connection currently has data in the queue". Kept all N, still
         on the load version. NiFi checks the queues when it applies the
         flow, not when the swap is sent.
+        E7b: sent 10 s before the batch, taken up 1.5 s before it, refused
+        15 s after it, the same way; kept all N. Its load swap first applied
+        E7's refused fix (the stale version again).
 
     E9  two redeploys 5 s apart, without waiting for the first, on the plain
         flow (the "load" variant):
