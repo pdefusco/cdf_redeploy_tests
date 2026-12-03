@@ -1,0 +1,812 @@
+{
+  "after": [
+    {
+      "at": 1796320717.263052,
+      "connections": {
+        "exp-held": {
+          "at": 1796320620.0,
+          "queued_bytes": null,
+          "queued_count": null
+        },
+        "exp-staged": {
+          "at": 1796320620.0,
+          "queued_bytes": null,
+          "queued_count": null
+        }
+      },
+      "total": null
+    },
+    {
+      "at": 1796320778.365212,
+      "connections": {
+        "exp-held": {
+          "at": 1796320680.0,
+          "queued_bytes": null,
+          "queued_count": null
+        },
+        "exp-staged": {
+          "at": 1796320680.0,
+          "queued_bytes": null,
+          "queued_count": null
+        }
+      },
+      "total": null
+    },
+    {
+      "at": 1796320839.4645288,
+      "connections": {
+        "exp-held": {
+          "at": 1796320740.0,
+          "queued_bytes": null,
+          "queued_count": null
+        },
+        "exp-staged": {
+          "at": 1796320740.0,
+          "queued_bytes": null,
+          "queued_count": null
+        }
+      },
+      "total": null
+    },
+    {
+      "at": 1796320900.759136,
+      "connections": {
+        "exp-held": {
+          "at": 1796320800.0,
+          "queued_bytes": 1024000.0,
+          "queued_count": 1000.0
+        },
+        "exp-staged": {
+          "at": 1796320800.0,
+          "queued_bytes": 0.0,
+          "queued_count": 0.0
+        }
+      },
+      "total": 1000
+    },
+    {
+      "at": 1796320961.870054,
+      "connections": {
+        "exp-held": {
+          "at": 1796320860.0,
+          "queued_bytes": 1024000.0,
+          "queued_count": 1000.0
+        },
+        "exp-staged": {
+          "at": 1796320860.0,
+          "queued_bytes": 0.0,
+          "queued_count": 0.0
+        }
+      },
+      "total": 1000
+    }
+  ],
+  "applied": false,
+  "before": [
+    {
+      "at": 1796320451.508811,
+      "connections": {
+        "exp-held": {
+          "at": 1796320380.0,
+          "queued_bytes": null,
+          "queued_count": null
+        },
+        "exp-staged": {
+          "at": 1796320380.0,
+          "queued_bytes": null,
+          "queued_count": null
+        }
+      },
+      "total": null
+    },
+    {
+      "at": 1796320515.608903,
+      "connections": {
+        "exp-held": {
+          "at": 1796320440.0,
+          "queued_bytes": null,
+          "queued_count": null
+        },
+        "exp-staged": {
+          "at": 1796320440.0,
+          "queued_bytes": null,
+          "queued_count": null
+        }
+      },
+      "total": null
+    },
+    {
+      "at": 1796320576.727981,
+      "connections": {
+        "exp-held": {
+          "at": 1796320500.0,
+          "queued_bytes": 1024.0,
+          "queued_count": 1.0
+        },
+        "exp-staged": {
+          "at": 1796320500.0,
+          "queued_bytes": 1022976.0,
+          "queued_count": 999.0
+        }
+      },
+      "total": 1000
+    },
+    {
+      "at": 1796320637.892252,
+      "connections": {
+        "exp-held": {
+          "at": 1796320560.0,
+          "queued_bytes": 1024.0,
+          "queued_count": 1.0
+        },
+        "exp-staged": {
+          "at": 1796320560.0,
+          "queued_bytes": 1022976.0,
+          "queued_count": 999.0
+        }
+      },
+      "total": 1000
+    }
+  ],
+  "cron": "0 53 17 3 12 ?",
+  "empty": [
+    {
+      "at": 1796319852.0508559,
+      "connections": {
+        "exp-held": {
+          "at": null,
+          "queued_bytes": null,
+          "queued_count": null
+        },
+        "exp-staged": {
+          "at": null,
+          "queued_bytes": null,
+          "queued_count": null
+        }
+      },
+      "total": null
+    },
+    {
+      "at": 1796319914.99088,
+      "connections": {
+        "exp-held": {
+          "at": 1796319840.0,
+          "queued_bytes": null,
+          "queued_count": null
+        },
+        "exp-staged": {
+          "at": 1796319840.0,
+          "queued_bytes": null,
+          "queued_count": null
+        }
+      },
+      "total": null
+    },
+    {
+      "at": 1796319976.170321,
+      "connections": {
+        "exp-held": {
+          "at": 1796319900.0,
+          "queued_bytes": 0.0,
+          "queued_count": 0.0
+        },
+        "exp-staged": {
+          "at": 1796319900.0,
+          "queued_bytes": 0.0,
+          "queued_count": 0.0
+        }
+      },
+      "total": 0
+    },
+    {
+      "at": 1796320037.329097,
+      "connections": {
+        "exp-held": {
+          "at": 1796319960.0,
+          "queued_bytes": 0.0,
+          "queued_count": 0.0
+        },
+        "exp-staged": {
+          "at": 1796319960.0,
+          "queued_bytes": 0.0,
+          "queued_count": 0.0
+        }
+      },
+      "total": 0
+    }
+  ],
+  "environment": "pdf1130",
+  "evidence": {
+    "alerts": [],
+    "deployment": {
+      "alerts": {
+        "error": 0,
+        "info": 0,
+        "warning": 0
+      },
+      "cluster_size": "EXTRA_SMALL",
+      "error": null,
+      "flow_crn": "crn:cdp:df:us-west-1:<account>:flow:cdfx-edge",
+      "flow_version": 22,
+      "flow_version_crn": "crn:cdp:df:us-west-1:<account>:flow:cdfx-edge/v.22",
+      "name": "cdfx-edge",
+      "node_count": 1,
+      "state": "GOOD_HEALTH",
+      "updated": 1796320832009
+    },
+    "events": [
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYED_FLOW/c7c3180e-c18a-4ffd-b579-b579fb645859/73434520-7282-47f8-a9d2-a93e8928c923",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796320675467,
+        "name": "Change Flow Version Completed",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYED_FLOW/c7c3180e-c18a-4ffd-b579-b579fb645859/c523fa61-ff87-4e8a-808d-b12e8404acac",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796320648353,
+        "name": "Change Flow Version Initiated",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYED_FLOW/c7c3180e-c18a-4ffd-b579-b579fb645859/18c78883-425f-445c-bad9-95d5cd9541c7",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796319841140,
+        "name": "Deployed Flow Update Successful",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYED_FLOW/c7c3180e-c18a-4ffd-b579-b579fb645859/c7885553-ad96-4194-98fc-65403647739a",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796319841000,
+        "name": "Alert Rules Updated",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYED_FLOW/c7c3180e-c18a-4ffd-b579-b579fb645859/4eeec132-33fc-4804-b5dd-26db2df2b1c6",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796319840407,
+        "name": "Updating Alert Rules",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYED_FLOW/c7c3180e-c18a-4ffd-b579-b579fb645859/ef1fa80f-2645-47c7-b28d-b153f7114674",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796319840115,
+        "name": "Deployed Flow Update Initiated",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYED_FLOW/c7c3180e-c18a-4ffd-b579-b579fb645859/20a4435e-e6e4-4d50-8106-aaafb5cf7844",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796319811295,
+        "name": "Change Flow Version Completed",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYED_FLOW/c7c3180e-c18a-4ffd-b579-b579fb645859/f3199398-2163-47d8-b0da-e4758dbc2634",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796319780138,
+        "name": "Change Flow Version Initiated",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYED_FLOW/c7c3180e-c18a-4ffd-b579-b579fb645859/4e6fc3c4-51f5-44ad-bc69-eda93f154037",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796319738467,
+        "name": "Change Flow Version Completed",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYED_FLOW/c7c3180e-c18a-4ffd-b579-b579fb645859/0fa6aa22-2649-44c2-b508-93aac572e156",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796319707129,
+        "name": "Change Flow Version Initiated",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYED_FLOW/c7c3180e-c18a-4ffd-b579-b579fb645859/5cc1394a-b21e-4029-af1e-3778ea5e2465",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796318553579,
+        "name": "Failed to Change Flow Version",
+        "severity": "ERROR"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYED_FLOW/c7c3180e-c18a-4ffd-b579-b579fb645859/586bdb17-6275-4d64-be83-01bc4eacd8db",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796318536950,
+        "name": "Change Flow Version Initiated",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYED_FLOW/c7c3180e-c18a-4ffd-b579-b579fb645859/ab3f9176-51dd-41f7-8bdf-5a85214fa537",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796317960496,
+        "name": "Deployed Flow Update Successful",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYED_FLOW/c7c3180e-c18a-4ffd-b579-b579fb645859/bfe8e61e-bbae-4a12-b0cf-f102836d2661",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796317960355,
+        "name": "Alert Rules Updated",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYED_FLOW/c7c3180e-c18a-4ffd-b579-b579fb645859/784de176-1790-4033-933a-395af547ff97",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796317959671,
+        "name": "Updating Alert Rules",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYED_FLOW/c7c3180e-c18a-4ffd-b579-b579fb645859/7828e38d-90ae-418b-be66-e9311dbad79c",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796317959373,
+        "name": "Deployed Flow Update Initiated",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYED_FLOW/c7c3180e-c18a-4ffd-b579-b579fb645859/a4046826-c96e-48a2-8f8a-8f6c176667be",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796317931391,
+        "name": "Change Flow Version Completed",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYED_FLOW/c7c3180e-c18a-4ffd-b579-b579fb645859/d2b33ed0-1f52-4de5-a493-7a4107241fd2",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796317899824,
+        "name": "Change Flow Version Initiated",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYED_FLOW/c7c3180e-c18a-4ffd-b579-b579fb645859/2a6ba180-b423-49d5-9a32-1d00082bbd43",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796317858693,
+        "name": "Change Flow Version Completed",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYED_FLOW/c7c3180e-c18a-4ffd-b579-b579fb645859/bf82efd2-dcae-4efc-8176-84c28a23b513",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796317827508,
+        "name": "Change Flow Version Initiated",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYED_FLOW/c7c3180e-c18a-4ffd-b579-b579fb645859/f4236998-b209-4e4b-8479-9866c1dfe650",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796282375469,
+        "name": "Failed to Change Flow Version",
+        "severity": "ERROR"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYED_FLOW/c7c3180e-c18a-4ffd-b579-b579fb645859/d7d9633e-89be-4e4c-812c-2d214ec922aa",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796282358605,
+        "name": "Change Flow Version Initiated",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYED_FLOW/c7c3180e-c18a-4ffd-b579-b579fb645859/55a339f5-5130-438c-ac62-4dbbdc19acfd",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796281719332,
+        "name": "Deployed Flow Update Successful",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYED_FLOW/c7c3180e-c18a-4ffd-b579-b579fb645859/1d56349a-ab9c-4cc4-af90-79eade35bfd9",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796281719194,
+        "name": "Alert Rules Updated",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYED_FLOW/c7c3180e-c18a-4ffd-b579-b579fb645859/755b5b26-83a8-4c11-b4e2-732908d65889",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796281718651,
+        "name": "Updating Alert Rules",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYED_FLOW/c7c3180e-c18a-4ffd-b579-b579fb645859/7bc3f36a-5f95-4b2e-91a9-4ca8d84ac976",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796281718355,
+        "name": "Deployed Flow Update Initiated",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYED_FLOW/c7c3180e-c18a-4ffd-b579-b579fb645859/5b3f17ad-0b4e-4f71-b125-99793a8f4ea4",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796281689654,
+        "name": "Change Flow Version Completed",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYED_FLOW/c7c3180e-c18a-4ffd-b579-b579fb645859/d27eda28-53b9-4c6e-a244-9442c89a2863",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796281659193,
+        "name": "Change Flow Version Initiated",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYED_FLOW/c7c3180e-c18a-4ffd-b579-b579fb645859/7a29a005-6128-4831-b790-2384d56aeb30",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796281151546,
+        "name": "Change Flow Version Completed",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYED_FLOW/c7c3180e-c18a-4ffd-b579-b579fb645859/490b2268-3441-414d-a5b3-88fd4ded726f",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796280500796,
+        "name": "Change Flow Version Initiated",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYED_FLOW/c7c3180e-c18a-4ffd-b579-b579fb645859/22597d51-c5d6-4307-90cf-6061f5997639",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796279608139,
+        "name": "Deployed Flow Update Successful",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYED_FLOW/c7c3180e-c18a-4ffd-b579-b579fb645859/804f9092-5051-47fb-8aff-43dd6379261c",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796279607998,
+        "name": "Alert Rules Updated",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYED_FLOW/c7c3180e-c18a-4ffd-b579-b579fb645859/1e22e1b1-939e-41a7-a17e-e492b760a54b",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796279607453,
+        "name": "Updating Alert Rules",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYED_FLOW/c7c3180e-c18a-4ffd-b579-b579fb645859/cd8a1ef3-b385-4028-9530-802adddd8589",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796279607048,
+        "name": "Deployed Flow Update Initiated",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYED_FLOW/c7c3180e-c18a-4ffd-b579-b579fb645859/bdbf5390-f955-495c-96ad-f6624419f29f",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796279588052,
+        "name": "Change Flow Version Completed",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYED_FLOW/c7c3180e-c18a-4ffd-b579-b579fb645859/a318940d-173e-4828-bc82-5c45f475ff93",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796279556441,
+        "name": "Change Flow Version Initiated",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYED_FLOW/c7c3180e-c18a-4ffd-b579-b579fb645859/1237c8c6-7aff-448e-9a3b-026e84f2ea04",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796278709532,
+        "name": "Deployed Flow Update Successful",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYED_FLOW/c7c3180e-c18a-4ffd-b579-b579fb645859/ebff4e92-6fbc-4f81-81be-e072eb2ad35f",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796278709323,
+        "name": "Parameters Updated",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYED_FLOW/c7c3180e-c18a-4ffd-b579-b579fb645859/d9506e80-00e1-4368-b9f1-af3b8e64d9a1",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796278705608,
+        "name": "Updating Parameters",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYED_FLOW/c7c3180e-c18a-4ffd-b579-b579fb645859/3bb780d2-cfaf-4f99-b620-41ef9f987a87",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796278705257,
+        "name": "Deployed Flow Update Initiated",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYED_FLOW/c7c3180e-c18a-4ffd-b579-b579fb645859/35ed4609-afc3-4fa4-9496-b4d5717b2bb1",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796277857087,
+        "name": "Deployed Flow Update Successful",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYED_FLOW/c7c3180e-c18a-4ffd-b579-b579fb645859/167332c2-f0bd-4804-afe9-1bb758f2e62f",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796277856789,
+        "name": "Alert Rules Updated",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYED_FLOW/c7c3180e-c18a-4ffd-b579-b579fb645859/3f198ff0-5d33-42b7-9fbc-d4a7b9361dc9",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796277856144,
+        "name": "Updating Alert Rules",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYED_FLOW/c7c3180e-c18a-4ffd-b579-b579fb645859/c6e0642d-23ec-43a7-85bf-490012eea04e",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796277855847,
+        "name": "Deployed Flow Update Initiated",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYED_FLOW/c7c3180e-c18a-4ffd-b579-b579fb645859/43965101-5c63-46aa-85cc-071bf0c8bd7c",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796277805855,
+        "name": "Change Flow Version Completed",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYED_FLOW/c7c3180e-c18a-4ffd-b579-b579fb645859/079c46e5-932a-4c2c-b9aa-a1e5965b63b3",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796277774441,
+        "name": "Change Flow Version Initiated",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYED_FLOW/c7c3180e-c18a-4ffd-b579-b579fb645859/4eedcfb5-534b-43bd-9a73-517e2614d64f",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796276505369,
+        "name": "Change Flow Version Completed",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYED_FLOW/c7c3180e-c18a-4ffd-b579-b579fb645859/9546f31c-83f6-4417-81dc-ec658d10392e",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796276477870,
+        "name": "Change Flow Version Initiated",
+        "severity": "INFO"
+      },
+      {
+        "alertType": "NIFI_BULLETIN_ALERT",
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYMENT/8c349555-339f-4e98-8555-4fb290fdd767/1731f42b-3d1f-4142-aee6-d0ded822bb9c",
+        "eventType": "ALERT",
+        "firstOccurrence": 1796275728669,
+        "name": "Warning or Error Bulletin",
+        "severity": "WARN"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYED_FLOW/c7c3180e-c18a-4ffd-b579-b579fb645859/2d711ed7-0de1-4881-be24-7b7b096f6f06",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796275584049,
+        "name": "Deployed Flow Update Successful",
+        "severity": "INFO"
+      }
+    ]
+  },
+  "fire": 1796320419.0647979,
+  "fix": "E9-fix",
+  "fix_version": "crn:cdp:df:us-west-1:<account>:flow:cdfx-edge/v.22",
+  "id_diff": {
+    "added": [],
+    "kept": [
+      "connection exp-held -> EXP Park",
+      "connection exp-staged -> EXP Broken",
+      "processor EXP Broken",
+      "processor EXP Park",
+      "processor EXP Source"
+    ],
+    "removed": []
+  },
+  "live": true,
+  "load": "load",
+  "load_swap": {
+    "during": [],
+    "events": [
+      "Change Flow Version Initiated",
+      "Change Flow Version Completed"
+    ],
+    "facts": {
+      "crn": "crn:cdp:df:us-west-1:<account>:deployedFlow:bd870233-2abe-40c3-9cd9-d7bcdae76960/c7c3180e-c18a-4ffd-b579-b579fb645859",
+      "detailed_state": "GOOD_HEALTH",
+      "error": null,
+      "flow_version": 21,
+      "flow_version_crn": "crn:cdp:df:us-west-1:<account>:flow:cdfx-edge/v.21",
+      "message": "Change flow version is complete.",
+      "state": "GOOD_HEALTH",
+      "valid_actions": []
+    },
+    "finished": 1796319834.1077938,
+    "result": {
+      "argv": [
+        "df",
+        "change-flow-version-in-deployment",
+        "--service-crn",
+        "crn:cdp:df:us-west-1:<account>:service:bd870233-2abe-40c3-9cd9-d7bcdae76960",
+        "--deployment-crn",
+        "crn:cdp:df:us-west-1:<account>:deployment:bd870233-2abe-40c3-9cd9-d7bcdae76960/8c349555-339f-4e98-8555-4fb290fdd767",
+        "--deployed-flow-crn",
+        "crn:cdp:df:us-west-1:<account>:deployedFlow:bd870233-2abe-40c3-9cd9-d7bcdae76960/c7c3180e-c18a-4ffd-b579-b579fb645859",
+        "--flow-version-crn",
+        "crn:cdp:df:us-west-1:<account>:flow:cdfx-edge/v.21",
+        "--strategy",
+        "STOP_AND_EMPTY_QUEUES",
+        "--ignore-deployment-inbound-configuration-checks"
+      ],
+      "crn": "crn:cdp:df:us-west-1:<account>:deployedFlow:bd870233-2abe-40c3-9cd9-d7bcdae76960/c7c3180e-c18a-4ffd-b579-b579fb645859"
+    },
+    "started": 1796319775.0756018
+  },
+  "load_version": "crn:cdp:df:us-west-1:<account>:flow:cdfx-edge/v.21",
+  "mechanism": "change",
+  "n": 1000,
+  "nifi_version": "2.6.0.4.12.0.2-1",
+  "probes": {},
+  "race_seconds": null,
+  "redeploy": {
+    "during": [
+      {
+        "at": 1796320660.140182,
+        "connections": {
+          "exp-held": {
+            "at": 1796320620.0,
+            "queued_bytes": null,
+            "queued_count": null
+          },
+          "exp-staged": {
+            "at": 1796320620.0,
+            "queued_bytes": null,
+            "queued_count": null
+          }
+        }
+      }
+    ],
+    "events": [
+      "Change Flow Version Initiated",
+      "Change Flow Version Completed"
+    ],
+    "facts": {
+      "crn": "crn:cdp:df:us-west-1:<account>:deployedFlow:bd870233-2abe-40c3-9cd9-d7bcdae76960/c7c3180e-c18a-4ffd-b579-b579fb645859",
+      "detailed_state": "GOOD_HEALTH",
+      "error": null,
+      "flow_version": 22,
+      "flow_version_crn": "crn:cdp:df:us-west-1:<account>:flow:cdfx-edge/v.22",
+      "message": "Change flow version is complete.",
+      "state": "GOOD_HEALTH",
+      "valid_actions": []
+    },
+    "finished": 1796320712.5250921,
+    "first": {
+      "result": {
+        "argv": [
+          "df",
+          "change-flow-version-in-deployment",
+          "--service-crn",
+          "crn:cdp:df:us-west-1:<account>:service:bd870233-2abe-40c3-9cd9-d7bcdae76960",
+          "--deployment-crn",
+          "crn:cdp:df:us-west-1:<account>:deployment:bd870233-2abe-40c3-9cd9-d7bcdae76960/8c349555-339f-4e98-8555-4fb290fdd767",
+          "--deployed-flow-crn",
+          "crn:cdp:df:us-west-1:<account>:deployedFlow:bd870233-2abe-40c3-9cd9-d7bcdae76960/c7c3180e-c18a-4ffd-b579-b579fb645859",
+          "--flow-version-crn",
+          "crn:cdp:df:us-west-1:<account>:flow:cdfx-edge/v.22",
+          "--strategy",
+          "ONLY_RESTART_AFFECTED_COMPONENTS",
+          "--ignore-deployment-inbound-configuration-checks"
+        ],
+        "crn": "crn:cdp:df:us-west-1:<account>:deployedFlow:bd870233-2abe-40c3-9cd9-d7bcdae76960/c7c3180e-c18a-4ffd-b579-b579fb645859"
+      },
+      "started": 1796320642.78429
+    },
+    "result": {
+      "argv": [
+        "df",
+        "change-flow-version-in-deployment",
+        "--service-crn",
+        "crn:cdp:df:us-west-1:<account>:service:bd870233-2abe-40c3-9cd9-d7bcdae76960",
+        "--deployment-crn",
+        "crn:cdp:df:us-west-1:<account>:deployment:bd870233-2abe-40c3-9cd9-d7bcdae76960/8c349555-339f-4e98-8555-4fb290fdd767",
+        "--deployed-flow-crn",
+        "crn:cdp:df:us-west-1:<account>:deployedFlow:bd870233-2abe-40c3-9cd9-d7bcdae76960/c7c3180e-c18a-4ffd-b579-b579fb645859",
+        "--flow-version-crn",
+        "crn:cdp:df:us-west-1:<account>:flow:cdfx-edge/v.23",
+        "--strategy",
+        "ONLY_RESTART_AFFECTED_COMPONENTS",
+        "--ignore-deployment-inbound-configuration-checks"
+      ],
+      "command": "cdp df change-flow-version-in-deployment --service-crn crn:cdp:df:us-west-1:<account>:service:bd870233-2abe-40c3-9cd9-d7bcdae76960 --deployment-crn crn:cdp:df:us-west-1:<account>:deployment:bd870233-2abe-40c3-9cd9-d7bcdae76960/8c349555-339f-4e98-8555-4fb290fdd767 --deployed-flow-crn crn:cdp:df:us-west-1:<account>:deployedFlow:bd870233-2abe-40c3-9cd9-d7bcdae76960/c7c3180e-c18a-4ffd-b579-b579fb645859 --flow-version-crn crn:cdp:df:us-west-1:<account>:flow:cdfx-edge/v.23 --strategy ONLY_RESTART_AFFECTED_COMPONENTS --ignore-deployment-inbound-configuration-checks",
+      "error": "The CDP CLI returned an error.",
+      "hint": "CDF rejected the request itself; the reason is in stderr.",
+      "return_code": 255,
+      "stderr": "An error occurred: Cannot change flow version for deployed flow with ID [c7c3180e-c18a-4ffd-b579-b579fb645859] in deployment with ID [8c349555-339f-4e98-8555-4fb290fdd767] at the moment.  Current valid actions: [VIEW_NIFI] (Status Code: 409; Error Code: CONFLICT; Service: dfworkload; Operation: changeFlowVersionInDeployment; Request ID: 4cf394b5-6952-4ea9-b9d2-190ab701f273;)"
+    },
+    "second": {
+      "result": {
+        "argv": [
+          "df",
+          "change-flow-version-in-deployment",
+          "--service-crn",
+          "crn:cdp:df:us-west-1:<account>:service:bd870233-2abe-40c3-9cd9-d7bcdae76960",
+          "--deployment-crn",
+          "crn:cdp:df:us-west-1:<account>:deployment:bd870233-2abe-40c3-9cd9-d7bcdae76960/8c349555-339f-4e98-8555-4fb290fdd767",
+          "--deployed-flow-crn",
+          "crn:cdp:df:us-west-1:<account>:deployedFlow:bd870233-2abe-40c3-9cd9-d7bcdae76960/c7c3180e-c18a-4ffd-b579-b579fb645859",
+          "--flow-version-crn",
+          "crn:cdp:df:us-west-1:<account>:flow:cdfx-edge/v.23",
+          "--strategy",
+          "ONLY_RESTART_AFFECTED_COMPONENTS",
+          "--ignore-deployment-inbound-configuration-checks"
+        ],
+        "command": "cdp df change-flow-version-in-deployment --service-crn crn:cdp:df:us-west-1:<account>:service:bd870233-2abe-40c3-9cd9-d7bcdae76960 --deployment-crn crn:cdp:df:us-west-1:<account>:deployment:bd870233-2abe-40c3-9cd9-d7bcdae76960/8c349555-339f-4e98-8555-4fb290fdd767 --deployed-flow-crn crn:cdp:df:us-west-1:<account>:deployedFlow:bd870233-2abe-40c3-9cd9-d7bcdae76960/c7c3180e-c18a-4ffd-b579-b579fb645859 --flow-version-crn crn:cdp:df:us-west-1:<account>:flow:cdfx-edge/v.23 --strategy ONLY_RESTART_AFFECTED_COMPONENTS --ignore-deployment-inbound-configuration-checks",
+        "error": "The CDP CLI returned an error.",
+        "hint": "CDF rejected the request itself; the reason is in stderr.",
+        "return_code": 255,
+        "stderr": "An error occurred: Cannot change flow version for deployed flow with ID [c7c3180e-c18a-4ffd-b579-b579fb645859] in deployment with ID [8c349555-339f-4e98-8555-4fb290fdd767] at the moment.  Current valid actions: [VIEW_NIFI] (Status Code: 409; Error Code: CONFLICT; Service: dfworkload; Operation: changeFlowVersionInDeployment; Request ID: 4cf394b5-6952-4ea9-b9d2-190ab701f273;)"
+      },
+      "started": 1796320654.0871801
+    },
+    "started": 1796320642.78429
+  },
+  "runs": "E9-fix",
+  "scale_to": null,
+  "stale_load_swap": {
+    "during": [],
+    "events": [
+      "Change Flow Version Initiated",
+      "Change Flow Version Completed"
+    ],
+    "facts": {
+      "crn": "crn:cdp:df:us-west-1:<account>:deployedFlow:bd870233-2abe-40c3-9cd9-d7bcdae76960/c7c3180e-c18a-4ffd-b579-b579fb645859",
+      "detailed_state": "GOOD_HEALTH",
+      "error": null,
+      "flow_version": 20,
+      "flow_version_crn": "crn:cdp:df:us-west-1:<account>:flow:cdfx-edge/v.20",
+      "message": "Change flow version is complete.",
+      "state": "GOOD_HEALTH",
+      "valid_actions": []
+    },
+    "finished": 1796319774.559226,
+    "result": {
+      "argv": [
+        "df",
+        "change-flow-version-in-deployment",
+        "--service-crn",
+        "crn:cdp:df:us-west-1:<account>:service:bd870233-2abe-40c3-9cd9-d7bcdae76960",
+        "--deployment-crn",
+        "crn:cdp:df:us-west-1:<account>:deployment:bd870233-2abe-40c3-9cd9-d7bcdae76960/8c349555-339f-4e98-8555-4fb290fdd767",
+        "--deployed-flow-crn",
+        "crn:cdp:df:us-west-1:<account>:deployedFlow:bd870233-2abe-40c3-9cd9-d7bcdae76960/c7c3180e-c18a-4ffd-b579-b579fb645859",
+        "--flow-version-crn",
+        "crn:cdp:df:us-west-1:<account>:flow:cdfx-edge/v.21",
+        "--strategy",
+        "STOP_AND_EMPTY_QUEUES",
+        "--ignore-deployment-inbound-configuration-checks"
+      ],
+      "crn": "crn:cdp:df:us-west-1:<account>:deployedFlow:bd870233-2abe-40c3-9cd9-d7bcdae76960/c7c3180e-c18a-4ffd-b579-b579fb645859"
+    },
+    "started": 1796319701.873736
+  },
+  "started": "20261203T174139Z",
+  "strategy": "ONLY_RESTART_AFFECTED_COMPONENTS",
+  "suite": "edge",
+  "then": "E9-fix-b",
+  "then_id_diff": {
+    "added": [],
+    "kept": [
+      "connection exp-held -> EXP Park",
+      "connection exp-staged -> EXP Broken",
+      "processor EXP Broken",
+      "processor EXP Park",
+      "processor EXP Source"
+    ],
+    "removed": []
+  },
+  "then_version": "crn:cdp:df:us-west-1:<account>:flow:cdfx-edge/v.23",
+  "trial": "E9",
+  "verdict": "the second swap was rejected: 409: Cannot change flow version at the moment. Current valid actions: [VIEW_NIFI]; preserved (1000/1000); the flow runs E9-fix",
+  "verdict_at_run": "change not applied (The CDP CLI returned an error.); preserved (1000/1000); the flow runs E9-fix",
+  "wait_minutes": null
+}

@@ -239,6 +239,24 @@ def test_the_verdict_says_which_version_runs_after_two_swaps():
                                    "preserved (1000/1000); the flow runs E9-refused")
 
 
+BUSY = ("An error occurred: Cannot change flow version for deployed flow with ID [c7c3] in deployment with ID "
+        "[8c34] at the moment.  Current valid actions: [VIEW_NIFI] (Status Code: 409; Error Code: CONFLICT; "
+        "Service: dfworkload; Operation: changeFlowVersionInDeployment; Request ID: 4cf3;)")
+
+
+def test_the_verdict_names_a_second_swap_the_api_turned_away():
+    # E9 live: CDF answered the second swap at once with a 409; the first applied.
+    record = {"live": True, "n": 1000, "applied": False, "then": "E9-fix-b", "runs": "E9-fix",
+              "after": [{"total": 1000}],
+              "redeploy": {"first": {"result": {}},
+                           "second": {"result": {"error": "The CDP CLI returned an error.", "stderr": BUSY}},
+                           "result": {"error": "The CDP CLI returned an error.", "stderr": BUSY}}}
+
+    assert lab.verdict(record) == ("the second swap was rejected: 409: Cannot change flow version at the moment. "
+                                   "Current valid actions: [VIEW_NIFI]; preserved (1000/1000); "
+                                   "the flow runs E9-fix")
+
+
 def test_the_verdict_counts_again_after_the_scale_down():
     record = {"live": True, "n": 1000, "applied": True, "after": [{"total": 1000}],
               "scale_down": {"after": [{"total": 998}]}}
@@ -422,7 +440,7 @@ def test_a_rejected_load_swap_aborts_with_cdfs_reason_and_is_not_stale(two_swaps
 
     assert sent == ["<E2-load>"]
     assert "stale_load_swap" not in record
-    assert record["verdict"] == ("aborted: CDF rejected the load swap (Flow has listen components but deployment "
+    assert record["verdict"] == ("aborted: CDF rejected the load swap (409: Flow has listen components but deployment "
                                  "has no inbound connection configured)")
 
 

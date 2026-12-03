@@ -15,6 +15,7 @@ dry run needs no credentials at all.
 
 import json
 import os
+import re
 import time
 from dataclasses import dataclass
 
@@ -877,8 +878,7 @@ def run_trial(lab: Lab, trial: str, n: int, lead: float, settle: float) -> dict:
     record.update(fire=fire, cron=cron_at(fire), load_version=load_version, load_swap=swap)
 
     if lab.live and "error" in swap.get("result", {}):
-        reason = (swap["result"].get("stderr") or swap["result"]["error"]).removeprefix("An error occurred: ")
-        record["verdict"] = f"aborted: CDF rejected the load swap ({reason.split(' (Status Code')[0]})"
+        record["verdict"] = f"aborted: CDF rejected the load swap ({cli_reason(swap['result'])})"
         return record
 
     if lab.live and swap["facts"].get("flow_version_crn") != load_version:
@@ -1050,6 +1050,16 @@ def count_text(total, n: int) -> str:
     return f"duplicated: {total} for {n}"
 
 
+def cli_reason(result: dict) -> str:
+    """CDF's own words for a write the CLI returned an error for, without the IDs and the request details."""
+
+    reason = (result.get("stderr") or result.get("error") or "").removeprefix("An error occurred: ")
+    reason = re.sub(r" for deployed flow with ID \[[^]]*\] in deployment with ID \[[^]]*\]", "", reason)
+    code = re.search(r"Status Code: (\d+)", reason)
+
+    return (f"{code.group(1)}: " if code else "") + " ".join(reason.split(" (Status Code")[0].split())
+
+
 def verdict(record: dict) -> str:
     if not record.get("live"):
         return "dry run"
@@ -1073,6 +1083,14 @@ def verdict(record: dict) -> str:
 
     if record.get("then"):
         counted += f"; the flow runs {record.get('runs') or 'a version this suite did not import'}"
+        # One swap the API turned away leaves the other's outcome to say
+        # what happened, which "the flow runs" does.
+        rejected = [f"the {which} swap was rejected: {cli_reason(redeploy[which]['result'])}"
+                    for which in ("first", "second")
+                    if "error" in ((redeploy.get(which) or {}).get("result") or {})]
+
+        if rejected:
+            return "; ".join(rejected + [counted])
 
     if record.get("scale_down"):
         down = record["scale_down"]

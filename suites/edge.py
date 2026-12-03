@@ -81,6 +81,11 @@ is lost or duplicated.
         refuse (it removes exp-staged, which holds the batch) and then one
         that would apply: round 1 saw the swap after a refused one apply
         the refused version.
+        Seen live (E9): the second swap went out 11 s after the first
+        (5 s after the first call returned) and CDF answered it at once
+        with a 409: "Cannot change flow version ... at the moment. Current
+        valid actions: [VIEW_NIFI]". Not queued: rejected, and never
+        applied. The first applied in 70 s; all N kept.
 
     E8  a scale-up during the redeploy: the deployment is asked for 3 nodes
         and the swap sent 5 s later. The batch is made on the primary node
