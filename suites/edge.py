@@ -24,6 +24,11 @@ is lost or duplicated.
         Every relationship of the sender that keeps a FlowFile is a held
         queue, so outbox + received + retry + no-retry + failure is N.
         The fix changes the receiver, so the redeploy restarts it mid-send.
+        Seen live: before the swap, 503s (Retry); after it, refused
+        connections (Failure) until the send ended, all N kept. ListenHTTP
+        starts its server in its first onTrigger, and NiFi does not trigger
+        a processor whose output is under back pressure, so after a restart
+        with e2-received full nothing listens.
     E6  the same flow on its own port, without the 100 limit; the fix changes
         the sender instead. A request in flight when the sender stops could
         be received and also kept by the sender (counted twice) or lost.
