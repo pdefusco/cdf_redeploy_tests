@@ -65,6 +65,14 @@ is lost or duplicated.
         Complete' timed out". So CDF waits about 15 min for NiFi (E3's
         11.1 min was inside it). Still on the load version, all N kept,
         the deployment itself GOOD_HEALTH.
+        Afterwards (read-only watch, 2 min readings): between 22:18 and
+        22:20 UTC, when the stuck thread would have ended, all N left
+        e3-staged and reached e3-held, past a Stuck that on the load
+        version holds each FlowFile 60 min. So NiFi seems to have finished
+        the abandoned replace late and is running the fix, while CDF still
+        shows the load version and FAILED_TO_CHANGE_FLOW_VERSION, with no
+        new event through 22:41. Inferred from the counts; not yet checked
+        in the NiFi UI.
 
     E7  a race. The fix removes e7-moved, which is empty when the redeploy
         is sent: the batch fires 30 s (E7b: 10 s) later and fills it while
