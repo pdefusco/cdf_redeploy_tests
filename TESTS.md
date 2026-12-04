@@ -29,7 +29,7 @@ what STOP_AND_PROCESS_DATA does when its wait runs out.
 |---|---|---|---|---|---|---|
 | W1 | The wait runs out on a queue that cannot drain (wait 1 min): refused, forced through with the queue kept, forced through with it emptied, or left half-applied? | change STOP_AND_PROCESS_DATA (wait 1 min) | F1 | ran | **change not applied (BAD_HEALTH FAILED_TO_PREPARE_FOR_CHANGE_FLOW_VERSION); preserved (1000/1000); the swap took 2.2 min (wait 1)**; before 1000, after 1000; CDF: BAD_HEALTH FAILED_TO_PREPARE_FOR_CHANGE_FLOW_VERSION (pdf1130, 2026-12-02) | 1 |
 | W2 | A queue that drains in 10 min, wait 15 min: does CDF swap once it is empty, or does it also wait for exp-held, which can never drain? | change STOP_AND_PROCESS_DATA (wait 15 min), batch in load-draining | F1 | ran | **change not applied (BAD_HEALTH FAILED_TO_PREPARE_FOR_CHANGE_FLOW_VERSION); preserved (1000/1000); the swap took 17.0 min (wait 15)**; before 1000, after 1000; CDF: BAD_HEALTH FAILED_TO_PREPARE_FOR_CHANGE_FLOW_VERSION; stale version: the load swap asked for v.4 and CDF applied v.3; sent again (pdf1130, 2026-12-02) | 1 |
-| W3 | The flow empties about 20 min after the swap, wait 30 min: does CDF wait the 30 min it was given, or give up at 15 (E3b's limit)? | change STOP_AND_PROCESS_DATA (wait 30 min), batch in load-through | F1 | not run |  | 0 |
+| W3 | The flow empties about 20 min after the swap, wait 30 min: does CDF wait the 30 min it was given, or give up at 15 (E3b's limit)? | change STOP_AND_PROCESS_DATA (wait 30 min), batch in load-through | F1 | ran | **51 of 1000 still queued at the last reading before CDF answered; the swap took 21.6 min (wait 30)**; before 926, after 0; CDF: GOOD_HEALTH (pdf1130, 2026-12-03) | 1 |
 
 ## edge
 

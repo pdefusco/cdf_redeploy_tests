@@ -46,6 +46,10 @@ in THROUGH_SECONDS, so the flow empties 20-22 min after the swap goes out
 wait is honoured; refused at about 15 means a ceiling. Nothing is held,
 so the verdict gives what was still queued when CDF answered, not a
 count against N.
+Seen live: applied after 21.6 min, GOOD_HEALTH on the fix's version, with
+51 still queued at the last one-minute reading before CDF answered. So
+the 30-minute wait is honoured: 15 min is the default, not a ceiling,
+and STOP_AND_PROCESS_DATA does complete once the whole flow empties.
 """
 
 from cdfx import config
