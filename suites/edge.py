@@ -119,16 +119,53 @@ is lost or duplicated.
         nodes, so how the batch was spread is not read; round robin over 3
         nodes puts about 2/3 on the two that left.
 
+    E10 a diamond: one route splits the flow into two branches that join
+        again. Tag gives each FlowFile a random branch, Route sends it
+        down that one (RouteOnAttribute, so N stays N):
+          Source -[e10-staged]-> Tag -[e10-tagged]-> Route -[e10-ab, max 100]-> B (1 day) -[e10-bd]-> Join
+                                                          -[e10-ac]-> C -[e10-cd]-> Join -[e10-held]-> Park
+        NiFi does not run a processor while any of its outgoing queues is
+        full, so once e10-ab holds 100, Route stops for both branches:
+        about 100 should reach e10-held through C, and the rest wait in
+        e10-tagged, the C half with them (the verdict gives both queues,
+        before and after). The fix makes B run, so the swap restarts only
+        B: everything should then flow on to e10-held.
+
+    E11 a diamond that joins at a MergeContent. Each FlowFile from Source
+        holds two lines; Split makes them two FlowFiles of one group
+        (fragment.identifier, .index 1 and 2, .count 2), Route sends
+        index 1 down B and index 2 down C, and Merge (Defragment) puts
+        each pair back together:
+          Source -[e11-staged]-> Split -[e11-split]-> Feed -[e11-fed]-> Route -[e11-to-b]-> B -[e11-bd]-> Merge
+                                                                         -[e11-to-c]-> C -[e11-cd]-> Merge
+          Merge: original -[e11-joined]-> Park, failure -[e11-failed]-> Park, merged is dropped
+        Feed lets one FlowFile through every SEND_SECONDS/N, so the pairs
+        arrive over 10 minutes and the swap lands mid-stream. Merge keeps
+        NiFi's defaults: 5 bins, no bin age. The fix restarts only B; while
+        it is down, each C half opens a bin of its own, and from the sixth
+        on, the oldest bin leaves incomplete, to failure, and its B half,
+        when it comes, starts a bin that cannot complete either. N stays
+        N; e11-failed tells how many groups the restart broke: roughly
+        two FlowFiles for each pair that came through while B was down,
+        past the first five (a pair every 1.2 s at N=1000), so it also
+        tells how long B was down. N must be even.
+    E11b the same diamond; the fix restarts Merge itself. NiFi holds the
+        FlowFiles of an open bin in an uncommitted session, so a stop
+        should hand them back to e11-bd and e11-cd, and the groups complete
+        once it runs again: e11-failed should stay 0.
+
 Each trial's record has the queue readings taken while CDF works
 (redeploy.during). Unverified, and shown by the first live run: the
-ListFile, PutFile and DebugFlow property keys, ListenHTTP answering 503
-under back pressure, /tmp being writable in the NiFi pod, and CDF
-accepting a second swap, or a swap during a scale, while it is busy.
+ListFile, PutFile, DebugFlow, RouteOnAttribute, SplitText and
+MergeContent property keys, ListenHTTP answering 503 under back
+pressure, /tmp being writable in the NiFi pod, and CDF accepting a
+second swap, or a swap during a scale, while it is busy.
 """
 
 from cdfx import config
 from cdfx.builder.common import debug_flow, generator, invoke_http, sink, stage
 from cdfx.builder.lib import ProcessGroup, flow_definition, parameter_context
+from cdfx.builder.processors import ROUTE_TO_PROPERTY
 from cdfx.lab import Trial, cron_at
 
 SUITE = "edge"
@@ -160,6 +197,9 @@ FILES = "/tmp/cdfx-edge"
 
 # E4's probes: a held queue out of a once-a-day stage -> that stage.
 PROBES = {"e4-a-held": "E4 Uses Tag", "e4-b-held": "E4 Plain"}
+# Queues whose counts before and after the redeploy go in the verdict:
+# E10's stalled input and its output, E11's incomplete groups.
+TALLIES = ("e10-tagged", "e10-held", "e11-failed")
 
 TRIALS = {
     "E1": Trial("change", ONLY, "E1-fix",
@@ -216,11 +256,26 @@ TRIALS = {
                  "Scale 1 -> 3 nodes and wait for them, then swap: the fix spreads the batch over the 3 nodes. Back "
                  "to 1 node: are the FlowFiles on the nodes that leave kept?",
                  load="E8-load", scale_to=3, scale_wait=True, until_empty="e8-staged"),
+    "E10": Trial("change", ONLY, "E10-fix",
+                 "A diamond (A splits to B and C, which join at D) with B stopped and its input full: does the "
+                 "back pressure on A->B also stop the C branch, and does a swap that restarts only B free both, "
+                 "with nothing lost?",
+                 load="E10-load", until_empty="e10-tagged"),
+    "E11": Trial("change", ONLY, "E11-fix",
+                 "A diamond that joins at a MergeContent (Defragment, NiFi's default 5 bins), one half of each "
+                 "pair down each branch: when the swap restarts only B, do the C halves that wait for theirs "
+                 "push incomplete groups to failure?",
+                 load="E11-load", until_empty="e11-split"),
+    "E11b": Trial("change", ONLY, "E11-fix-merge",
+                  "The same diamond, the swap restarts the MergeContent itself: are the half-full groups it "
+                  "holds kept and completed, or lost or failed?",
+                  load="E11-load", until_empty="e11-split"),
 }
 
-LOADS = ("load", "E1-load", "E2-load", "E6-load", "E5-load", "E4-load", "E3-load", "E3-load-long", "E7-load", "E8-load")
+LOADS = ("load", "E1-load", "E2-load", "E6-load", "E5-load", "E4-load", "E3-load", "E3-load-long", "E7-load", "E8-load",
+         "E10-load", "E11-load")
 FIXES = ("E1-fix", "E2-fix", "E6-fix", "E5-fix", "E5-renamed", "E3-fix", "E7-fix", "E8-fix",
-         "E9-fix", "E9-fix-b", "E9-refused")
+         "E9-fix", "E9-fix-b", "E9-refused", "E10-fix", "E11-fix", "E11-fix-merge")
 
 DEFAULT_N = 1000
 MAX_N = 9999
@@ -348,8 +403,76 @@ def plain(pg: ProcessGroup, variant: str, fire: float, n: int) -> None:
     pg.connect("broken", "park", ["success"], "exp-held")
 
 
+def diamond(pg: ProcessGroup, variant: str, fire: float, n: int) -> None:
+    generator(pg, "E10 Source", period=cron_at(fire), batch=n, strategy="CRON_DRIVEN")
+    # Each FlowFile draws its branch once, so Route sends it down exactly one.
+    stage(pg, "tag", "E10 Tag", period="0 sec")["properties"]["cdfx.branch"] = "${random():mod(2)}"
+    pg.processor("route", "E10 Route", "RouteOnAttribute", {
+        "Routing Strategy": ROUTE_TO_PROPERTY,
+        "b": "${cdfx.branch:equals('0')}",
+        "c": "${cdfx.branch:equals('1')}",
+    }, period="0 sec")
+    stage(pg, "b", "E10 B", period="0 sec" if variant == "E10-fix" else "1 day")
+    stage(pg, "c", "E10 C", period="0 sec")
+    stage(pg, "join", "E10 Join", period="0 sec")
+    pg.connect("gen", "tag", ["success"], "e10-staged")
+    pg.connect("tag", "route", ["success"], "e10-tagged")
+    pg.connect("route", "b", ["b"], "e10-ab", object_threshold=THRESHOLD)
+    pg.connect("route", "c", ["c"], "e10-ac")
+    pg.connect("route", "park", ["unmatched"], "e10-unmatched")
+    pg.connect("b", "join", ["success"], "e10-bd")
+    pg.connect("c", "join", ["success"], "e10-cd")
+    pg.connect("join", "park", ["success"], "e10-held")
+
+
+def merge(pg: ProcessGroup, variant: str, fire: float, n: int) -> None:
+    if n % 2:
+        raise ValueError(f"E11 splits N/2 FlowFiles into pairs: N must be even, not {n}")
+
+    generator(pg, "E11 Source", period=cron_at(fire), batch=n // 2, text="1\n2", strategy="CRON_DRIVEN")
+    # Two lines -> two FlowFiles with fragment.identifier, .index (1, 2)
+    # and .count (2): what MergeContent's Defragment puts back together.
+    pg.processor("split", "E11 Split", "SplitText", {"Line Split Count": "1", "Header Line Count": "0"},
+                 period="0 sec", auto_terminate=("original",))
+    # One stage feeds both branches, so they keep pace with each other and a
+    # branch that falls behind catches up as soon as it runs again.
+    stage(pg, "feed", "E11 Feed", period=spread(n))
+    pg.processor("route", "E11 Route", "RouteOnAttribute", {
+        "Routing Strategy": ROUTE_TO_PROPERTY,
+        "b": "${fragment.index:equals('1')}",
+        "c": "${fragment.index:equals('2')}",
+    }, period="0 sec")
+    b = stage(pg, "b", "E11 B", period="0 sec")
+    stage(pg, "c", "E11 C", period="0 sec")
+    # NiFi's defaults: 5 bins, no bin age. A bin past the 5 is the oldest
+    # one's cue to leave, and an incomplete group leaves to failure.
+    merger = pg.processor("merge", "E11 Merge", "MergeContent", {
+        "Merge Strategy": "Defragment",
+        "Merge Format": "Binary Concatenation",
+        "Maximum number of Bins": "5",
+    }, period="0 sec", auto_terminate=("merged",))
+
+    if variant == "E11-fix":
+        touch(b)
+
+    if variant == "E11-fix-merge":
+        touch(merger)
+
+    pg.connect("gen", "split", ["success"], "e11-staged")
+    pg.connect("split", "park", ["failure"], "e11-split-failed")
+    pg.connect("split", "feed", ["splits"], "e11-split")
+    pg.connect("feed", "route", ["success"], "e11-fed")
+    pg.connect("route", "b", ["b"], "e11-to-b")
+    pg.connect("route", "c", ["c"], "e11-to-c")
+    pg.connect("route", "park", ["unmatched"], "e11-unmatched")
+    pg.connect("b", "merge", ["success"], "e11-bd")
+    pg.connect("c", "merge", ["success"], "e11-cd")
+    pg.connect("merge", "park", ["original"], "e11-joined")
+    pg.connect("merge", "park", ["failure"], "e11-failed")
+
+
 LANES = {"E1": back_pressure, "E2": push, "E6": push, "E5": listing, "E4": parameters, "E3": stuck,
-         "E7": race, "E8": scaling, "E9": plain}
+         "E7": race, "E8": scaling, "E9": plain, "E10": diamond, "E11": merge}
 
 
 def build(variant: str, fire: float, n: int) -> dict:

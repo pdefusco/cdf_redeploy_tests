@@ -1016,6 +1016,7 @@ def run_trial(lab: Lab, trial: str, n: int, lead: float, settle: float) -> dict:
                                  until=(lambda total: total == n) if race else None,
                                  empty=spec.until_empty if spec.until_empty in connections else None)
     record["probes"] = probes(getattr(suite, "PROBES", {}), record["before"], record["after"])
+    record["tallies"] = tallies(getattr(suite, "TALLIES", ()), record["before"], record["after"])
 
     if spec.mechanism == "scale":
         # Back to the suite's size, with the data still queued: nodes that
@@ -1053,6 +1054,23 @@ def probes(stages: dict, before: list, after: list) -> dict:
             out[connection] = {"processor": processor, "moved": round(counts[1] - counts[0])}
 
     return out
+
+
+def tallies(names, before: list, after: list) -> dict:
+    """
+    {connection: [count before the redeploy, count after]} for each of
+    `names` the flow has: queues whose counts say more than the total,
+    such as where incomplete groups went.
+    """
+
+    first = ((before or [{}])[-1].get("connections") or {})
+    last = ((after or [{}])[-1].get("connections") or {})
+    def count(reading, connection):
+        value = (reading.get(connection) or {}).get("queued_count")
+
+        return None if value is None else round(value)
+
+    return {c: [count(first, c), count(last, c)] for c in names if c in first or c in last}
 
 
 def count_text(total, n: int) -> str:
@@ -1106,6 +1124,9 @@ def verdict(record: dict) -> str:
         restarted = [p["processor"] for p in moved if p["moved"] >= 1]
         quiet = [p["processor"] for p in moved if p["moved"] < 1]
         counted += f"; restarted: {', '.join(restarted) or 'none'}; not restarted: {', '.join(quiet) or 'none'}"
+
+    for connection, counts in (record.get("tallies") or {}).items():
+        counted += f"; {connection} {' -> '.join('?' if c is None else str(c) for c in counts)}"
 
     if record.get("then"):
         counted += f"; the flow runs {record.get('runs') or 'a version this suite did not import'}"

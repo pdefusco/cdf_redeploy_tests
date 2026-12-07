@@ -203,6 +203,17 @@ PROCESSORS = {
         properties={"Number of Relationships": False, "Distribution Strategy": False},
         dynamic=True,
     ),
+    # edge E10, E11: the fan-out of a diamond. Under "Route to Property
+    # name" each dynamic property (an EL condition) is a relationship of
+    # its name, beside "unmatched": see relationships().
+    "RouteOnAttribute": Spec(
+        name="RouteOnAttribute",
+        type=_standard("RouteOnAttribute"),
+        artifact=STANDARD,
+        relationships=("unmatched",),
+        properties={"Routing Strategy": False},
+        dynamic=True,
+    ),
     "ControlRate": Spec(
         name="ControlRate",
         type=_standard("ControlRate"),
@@ -249,13 +260,27 @@ PROCESSORS = {
 }
 
 
+ROUTE_TO_PROPERTY = "Route to Property name"
+
+
 def relationships(kind: str, properties: dict | None = None) -> tuple:
-    """A processor's relationships. DistributeLoad's are "1".."N", N from its properties."""
+    """
+    A processor's relationships. DistributeLoad's are "1".."N", N from its
+    properties; RouteOnAttribute's are its dynamic properties and "unmatched".
+    """
 
     spec = PROCESSORS.get(kind)
 
     if spec is None:
         return ()
+
+    if kind == "RouteOnAttribute":
+        properties = properties or {}
+
+        if properties.get("Routing Strategy", ROUTE_TO_PROPERTY) != ROUTE_TO_PROPERTY:
+            return ("matched", "unmatched")
+
+        return tuple(sorted(k for k in properties if k not in spec.properties)) + ("unmatched",)
 
     if kind == "DistributeLoad":
         try:

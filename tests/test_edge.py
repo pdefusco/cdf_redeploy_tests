@@ -6,6 +6,7 @@ import pytest
 
 from cdfx import config, lab
 from cdfx.builder.lib import check, iter_connections, iter_processors
+from cdfx.builder.processors import relationships
 from cdfx.lab import connections_of, id_diff
 from suites import edge, redeploy_basic
 
@@ -75,7 +76,7 @@ def diff(trial, fix=None):
     return id_diff(build(spec.load), build(fix or spec.fix))
 
 
-@pytest.mark.parametrize("trial", ["E1", "E2", "E6", "E5b", "E3", "E8", "E9"])
+@pytest.mark.parametrize("trial", ["E1", "E2", "E6", "E5b", "E3", "E8", "E9", "E10", "E11", "E11b"])
 def test_these_fixes_keep_every_identifier(trial):
     d = diff(trial)
 
@@ -152,8 +153,10 @@ def test_e2_changes_the_receiver_and_e6_the_sender():
 def test_the_send_takes_about_send_seconds_whatever_n(n):
     send = n * seconds(processor("E2-load", "E2 Sender", n)["schedulingPeriod"])
     drain = n * seconds(processor("E8-fix", "E8 Broken", n)["schedulingPeriod"])
+    even = n - n % 2
+    feed = even * seconds(processor("E11-load", "E11 Feed", even)["schedulingPeriod"])
 
-    for took in (send, drain):
+    for took in (send, drain, feed):
         assert 0.9 * edge.SEND_SECONDS <= took <= edge.SEND_SECONDS
 
 
@@ -196,6 +199,69 @@ def test_e8_makes_the_batch_on_one_node_and_spreads_it():
     assert edge.TRIALS["E8"].scale_to == 3
 
 
+def processors_of(variant):
+    return {p["name"]: p for _, _, p in iter_processors(build(variant))}
+
+
+def changed(load, fix):
+    before, after = processors_of(load), processors_of(fix)
+
+    return sorted(name for name in before if before[name] != after[name])
+
+
+def incoming(variant, name):
+    return sorted(c["name"] for _, _, c in iter_connections(build(variant)) if c["destination"]["name"] == name)
+
+
+def test_e10_routes_each_flowfile_down_one_branch():
+    route = processor("E10-load", "E10 Route")["properties"]
+
+    assert processor("E10-load", "E10 Tag")["properties"]["cdfx.branch"] == "${random():mod(2)}"
+    assert (route["b"], route["c"]) == ("${cdfx.branch:equals('0')}", "${cdfx.branch:equals('1')}")
+    assert relationships("RouteOnAttribute", route) == ("b", "c", "unmatched")
+    assert incoming("E10-load", "E10 Join") == ["e10-bd", "e10-cd"]
+
+
+def test_e10_fills_the_route_to_b_and_the_fix_restarts_only_b():
+    assert connection("E10-load", "e10-ab")["backPressureObjectThreshold"] == edge.THRESHOLD
+    assert connection("E10-load", "e10-ac")["backPressureObjectThreshold"] == 10000
+    assert processor("E10-load", "E10 B")["schedulingPeriod"] == "1 day"
+    assert processor("E10-fix", "E10 B")["schedulingPeriod"] == "0 sec"
+    assert changed("E10-load", "E10-fix") == ["E10 B"]
+
+
+def test_e11_splits_n_over_two_into_pairs_that_merge_with_default_bins():
+    assert processor("E11-load", "E11 Source")["properties"]["Batch Size"] == "500"
+    assert processor("E11-load", "E11 Source")["properties"]["generate-ff-custom-text"].splitlines() == ["1", "2"]
+    assert processor("E11-load", "E11 Split")["properties"]["Line Split Count"] == "1"
+    route = processor("E11-load", "E11 Route")["properties"]
+    assert (route["b"], route["c"]) == ("${fragment.index:equals('1')}", "${fragment.index:equals('2')}")
+    merger = processor("E11-load", "E11 Merge")
+    assert merger["properties"]["Merge Strategy"] == "Defragment"
+    assert merger["properties"]["Maximum number of Bins"] == "5" and "Max Bin Age" not in merger["properties"]
+    assert merger["autoTerminatedRelationships"] == ["merged"]
+    assert incoming("E11-load", "E11 Merge") == ["e11-bd", "e11-cd"]
+
+
+@pytest.mark.parametrize("fix, only", [("E11-fix", "E11 B"), ("E11-fix-merge", "E11 Merge")])
+def test_each_e11_fix_restarts_one_processor(fix, only):
+    assert changed("E11-load", fix) == [only]
+
+
+def test_e11_wants_an_even_n():
+    with pytest.raises(ValueError, match="even"):
+        build("E11-load", 999)
+
+
+@pytest.mark.parametrize("properties, expected", [
+    ({"Routing Strategy": "Route to Property name", "x": "${a}", "w": "${b}"}, ("w", "x", "unmatched")),
+    ({"x": "${a}"}, ("x", "unmatched")),
+    ({"Routing Strategy": "Route to 'matched' if all match", "x": "${a}"}, ("matched", "unmatched")),
+])
+def test_route_on_attributes_relationships_follow_its_strategy(properties, expected):
+    assert relationships("RouteOnAttribute", properties) == expected
+
+
 def test_every_until_empty_is_a_connection_of_the_flow_after_the_fix():
     for spec in edge.TRIALS.values():
         if spec.until_empty:
@@ -217,6 +283,23 @@ def test_probes_tell_which_stages_restarted():
 
     record = {"live": True, "n": 1000, "applied": True, "after": [{"total": 1000}], "probes": found}
     assert lab.verdict(record) == "preserved (1000/1000); restarted: E4 Uses Tag; not restarted: E4 Plain"
+
+
+def test_tallies_give_each_named_queue_before_and_after():
+    before = [{"connections": {"e11-failed": {"queued_count": 0}, "e11-joined": {"queued_count": 300}}}]
+    after = [{"connections": {"e11-failed": {"queued_count": 12}, "e11-joined": {"queued_count": 988}}}]
+    found = lab.tallies(edge.TALLIES, before, after)
+
+    assert found == {"e11-failed": [0, 12]}
+
+    record = {"live": True, "n": 1000, "applied": True, "after": [{"total": 1000}], "tallies": found}
+    assert lab.verdict(record) == "preserved (1000/1000); e11-failed 0 -> 12"
+
+
+def test_tallies_skip_a_flow_without_them_and_show_a_missing_reading():
+    assert lab.tallies(edge.TALLIES, [{"connections": {"exp-held": {"queued_count": 0}}}], []) == {}
+    assert lab.tallies(("e10-held",), [], [{"connections": {"e10-held": {"queued_count": 1000.0}}}]) == \
+        {"e10-held": [None, 1000]}
 
 
 def test_probes_skip_a_flow_without_them():
