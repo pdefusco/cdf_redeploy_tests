@@ -128,7 +128,10 @@ is lost or duplicated.
         A change is not among them, yet CDF took both E9-fix swaps up as
         changes ("Change Flow Version Initiated") and ran the refused
         version: it seems to run a change sent in this state as a retry of
-        the failed one.
+        the failed one. A restart-deployment did not clear it either: the
+        deployment was back at GOOD_HEALTH in ~2.5 min, the deployed flow
+        still at FAILED_TO_CHANGE_FLOW_VERSION on load, all N kept (exp-held
+        4 -> 5, as in T8).
 
     E8  a scale-up during the redeploy: the deployment is asked for 3 nodes
         and the swap sent 5 s later. The batch is made on the primary node
