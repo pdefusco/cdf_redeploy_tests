@@ -176,6 +176,10 @@ is lost or duplicated.
         FlowFiles of an open bin in an uncommitted session, so a stop
         should hand them back to e11-bd and e11-cd, and the groups complete
         once it runs again: e11-failed should stay 0.
+        Seen live: sent with 296 of 1000 halves joined, applied in 74 s;
+        all 1000 joined in the end, e11-failed stayed 0. At this rate
+        Merge holds only a bin or two at a time, so few halves were open
+        when it stopped; none was lost or failed.
 
 Each trial's record has the queue readings taken while CDF works
 (redeploy.during). Every property key the suite sets (ListFile, PutFile,
