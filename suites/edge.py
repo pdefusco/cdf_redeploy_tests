@@ -172,7 +172,15 @@ is lost or duplicated.
         minute to 0 at 18:31, so the batch left through Out and nothing was
         deleted. The flow was left on v.39, BAD_HEALTH, with nothing queued.
         What CDF counts as stopped is not known (the source, a cron batch,
-        had already fired; Slow and Out kept running).
+        had already fired; Slow and Out kept running). Follow-up, by hand
+        (out/logs/edge-E13-retry-only.log): once the queues were empty, a
+        retry with ONLY_RESTART_AFFECTED_COMPONENTS (~18:40 PST) installed
+        v.40, the version NiFi had refused, in under a minute: GOOD_HEALTH,
+        "Change flow version is complete.". So after a refusal, waiting for
+        the flow to empty on its own and then retrying gets the flow out
+        through the API alone, with nothing deleted. Only a flow whose
+        queues can empty can use it: E12's queue in front of a disabled
+        processor never would.
 
     E8  a scale-up during the redeploy: the deployment is asked for 3 nodes
         and the swap sent 5 s later. The batch is made on the primary node
