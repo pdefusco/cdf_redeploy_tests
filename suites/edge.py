@@ -123,6 +123,12 @@ is lost or duplicated.
         were kept, and each attempt restarted EXP Broken (exp-held 1 -> 4).
         So with ONLY_RESTART the stale version does not get installed; it
         blocks every later swap, and the resend does not get past it.
+        Afterwards, by hand: cancel-change-flow-version-in-deployment got a
+        409, "Current valid actions: [RETRY_CHANGE_FLOW_VERSION, VIEW_NIFI]".
+        A change is not among them, yet CDF took both E9-fix swaps up as
+        changes ("Change Flow Version Initiated") and ran the refused
+        version: it seems to run a change sent in this state as a retry of
+        the failed one.
 
     E8  a scale-up during the redeploy: the deployment is asked for 3 nodes
         and the swap sent 5 s later. The batch is made on the primary node
