@@ -1,0 +1,1491 @@
+{
+  "after": [
+    {
+      "at": 1796689278.483979,
+      "connections": {
+        "e11-bd": {
+          "at": 1796689260.0,
+          "queued_bytes": null,
+          "queued_count": null
+        },
+        "e11-cd": {
+          "at": 1796689260.0,
+          "queued_bytes": null,
+          "queued_count": null
+        },
+        "e11-failed": {
+          "at": 1796689260.0,
+          "queued_bytes": null,
+          "queued_count": null
+        },
+        "e11-fed": {
+          "at": 1796689260.0,
+          "queued_bytes": null,
+          "queued_count": null
+        },
+        "e11-joined": {
+          "at": 1796689260.0,
+          "queued_bytes": null,
+          "queued_count": null
+        },
+        "e11-split": {
+          "at": 1796689260.0,
+          "queued_bytes": null,
+          "queued_count": null
+        },
+        "e11-split-failed": {
+          "at": 1796689260.0,
+          "queued_bytes": null,
+          "queued_count": null
+        },
+        "e11-staged": {
+          "at": 1796689260.0,
+          "queued_bytes": null,
+          "queued_count": null
+        },
+        "e11-to-b": {
+          "at": 1796689260.0,
+          "queued_bytes": null,
+          "queued_count": null
+        },
+        "e11-to-c": {
+          "at": 1796689260.0,
+          "queued_bytes": null,
+          "queued_count": null
+        },
+        "e11-unmatched": {
+          "at": 1796689260.0,
+          "queued_bytes": null,
+          "queued_count": null
+        }
+      },
+      "total": null
+    },
+    {
+      "at": 1796689339.614836,
+      "connections": {
+        "e11-bd": {
+          "at": 1796689320.0,
+          "queued_bytes": null,
+          "queued_count": null
+        },
+        "e11-cd": {
+          "at": 1796689320.0,
+          "queued_bytes": null,
+          "queued_count": null
+        },
+        "e11-failed": {
+          "at": 1796689320.0,
+          "queued_bytes": null,
+          "queued_count": null
+        },
+        "e11-fed": {
+          "at": 1796689320.0,
+          "queued_bytes": null,
+          "queued_count": null
+        },
+        "e11-joined": {
+          "at": 1796689320.0,
+          "queued_bytes": null,
+          "queued_count": null
+        },
+        "e11-split": {
+          "at": 1796689320.0,
+          "queued_bytes": null,
+          "queued_count": null
+        },
+        "e11-split-failed": {
+          "at": 1796689320.0,
+          "queued_bytes": null,
+          "queued_count": null
+        },
+        "e11-staged": {
+          "at": 1796689320.0,
+          "queued_bytes": null,
+          "queued_count": null
+        },
+        "e11-to-b": {
+          "at": 1796689320.0,
+          "queued_bytes": null,
+          "queued_count": null
+        },
+        "e11-to-c": {
+          "at": 1796689320.0,
+          "queued_bytes": null,
+          "queued_count": null
+        },
+        "e11-unmatched": {
+          "at": 1796689320.0,
+          "queued_bytes": null,
+          "queued_count": null
+        }
+      },
+      "total": null
+    },
+    {
+      "at": 1796689400.746306,
+      "connections": {
+        "e11-bd": {
+          "at": 1796689380.0,
+          "queued_bytes": 1.0,
+          "queued_count": 1.0
+        },
+        "e11-cd": {
+          "at": 1796689380.0,
+          "queued_bytes": 1.0,
+          "queued_count": 1.0
+        },
+        "e11-failed": {
+          "at": 1796689380.0,
+          "queued_bytes": 0.0,
+          "queued_count": 0.0
+        },
+        "e11-fed": {
+          "at": 1796689380.0,
+          "queued_bytes": 0.0,
+          "queued_count": 0.0
+        },
+        "e11-joined": {
+          "at": 1796689380.0,
+          "queued_bytes": 694.0,
+          "queued_count": 694.0
+        },
+        "e11-split": {
+          "at": 1796689380.0,
+          "queued_bytes": 304.0,
+          "queued_count": 304.0
+        },
+        "e11-split-failed": {
+          "at": 1796689380.0,
+          "queued_bytes": 0.0,
+          "queued_count": 0.0
+        },
+        "e11-staged": {
+          "at": 1796689380.0,
+          "queued_bytes": 0.0,
+          "queued_count": 0.0
+        },
+        "e11-to-b": {
+          "at": 1796689380.0,
+          "queued_bytes": 0.0,
+          "queued_count": 0.0
+        },
+        "e11-to-c": {
+          "at": 1796689380.0,
+          "queued_bytes": 0.0,
+          "queued_count": 0.0
+        },
+        "e11-unmatched": {
+          "at": 1796689380.0,
+          "queued_bytes": 0.0,
+          "queued_count": 0.0
+        }
+      },
+      "total": 1000
+    },
+    {
+      "at": 1796689461.876727,
+      "connections": {
+        "e11-bd": {
+          "at": 1796689440.0,
+          "queued_bytes": 0.0,
+          "queued_count": 0.0
+        },
+        "e11-cd": {
+          "at": 1796689440.0,
+          "queued_bytes": 0.0,
+          "queued_count": 0.0
+        },
+        "e11-failed": {
+          "at": 1796689440.0,
+          "queued_bytes": 0.0,
+          "queued_count": 0.0
+        },
+        "e11-fed": {
+          "at": 1796689440.0,
+          "queued_bytes": 0.0,
+          "queued_count": 0.0
+        },
+        "e11-joined": {
+          "at": 1796689440.0,
+          "queued_bytes": 796.0,
+          "queued_count": 796.0
+        },
+        "e11-split": {
+          "at": 1796689440.0,
+          "queued_bytes": 204.0,
+          "queued_count": 204.0
+        },
+        "e11-split-failed": {
+          "at": 1796689440.0,
+          "queued_bytes": 0.0,
+          "queued_count": 0.0
+        },
+        "e11-staged": {
+          "at": 1796689440.0,
+          "queued_bytes": 0.0,
+          "queued_count": 0.0
+        },
+        "e11-to-b": {
+          "at": 1796689440.0,
+          "queued_bytes": 0.0,
+          "queued_count": 0.0
+        },
+        "e11-to-c": {
+          "at": 1796689440.0,
+          "queued_bytes": 0.0,
+          "queued_count": 0.0
+        },
+        "e11-unmatched": {
+          "at": 1796689440.0,
+          "queued_bytes": 0.0,
+          "queued_count": 0.0
+        }
+      },
+      "total": 1000
+    },
+    {
+      "at": 1796689522.917859,
+      "connections": {
+        "e11-bd": {
+          "at": 1796689500.0,
+          "queued_bytes": 0.0,
+          "queued_count": 0.0
+        },
+        "e11-cd": {
+          "at": 1796689500.0,
+          "queued_bytes": 0.0,
+          "queued_count": 0.0
+        },
+        "e11-failed": {
+          "at": 1796689500.0,
+          "queued_bytes": 0.0,
+          "queued_count": 0.0
+        },
+        "e11-fed": {
+          "at": 1796689500.0,
+          "queued_bytes": 0.0,
+          "queued_count": 0.0
+        },
+        "e11-joined": {
+          "at": 1796689500.0,
+          "queued_bytes": 896.0,
+          "queued_count": 896.0
+        },
+        "e11-split": {
+          "at": 1796689500.0,
+          "queued_bytes": 104.0,
+          "queued_count": 104.0
+        },
+        "e11-split-failed": {
+          "at": 1796689500.0,
+          "queued_bytes": 0.0,
+          "queued_count": 0.0
+        },
+        "e11-staged": {
+          "at": 1796689500.0,
+          "queued_bytes": 0.0,
+          "queued_count": 0.0
+        },
+        "e11-to-b": {
+          "at": 1796689500.0,
+          "queued_bytes": 0.0,
+          "queued_count": 0.0
+        },
+        "e11-to-c": {
+          "at": 1796689500.0,
+          "queued_bytes": 0.0,
+          "queued_count": 0.0
+        },
+        "e11-unmatched": {
+          "at": 1796689500.0,
+          "queued_bytes": 0.0,
+          "queued_count": 0.0
+        }
+      },
+      "total": 1000
+    },
+    {
+      "at": 1796689584.001712,
+      "connections": {
+        "e11-bd": {
+          "at": 1796689560.0,
+          "queued_bytes": 1.0,
+          "queued_count": 1.0
+        },
+        "e11-cd": {
+          "at": 1796689560.0,
+          "queued_bytes": 1.0,
+          "queued_count": 1.0
+        },
+        "e11-failed": {
+          "at": 1796689560.0,
+          "queued_bytes": 0.0,
+          "queued_count": 0.0
+        },
+        "e11-fed": {
+          "at": 1796689560.0,
+          "queued_bytes": 0.0,
+          "queued_count": 0.0
+        },
+        "e11-joined": {
+          "at": 1796689560.0,
+          "queued_bytes": 994.0,
+          "queued_count": 994.0
+        },
+        "e11-split": {
+          "at": 1796689560.0,
+          "queued_bytes": 4.0,
+          "queued_count": 4.0
+        },
+        "e11-split-failed": {
+          "at": 1796689560.0,
+          "queued_bytes": 0.0,
+          "queued_count": 0.0
+        },
+        "e11-staged": {
+          "at": 1796689560.0,
+          "queued_bytes": 0.0,
+          "queued_count": 0.0
+        },
+        "e11-to-b": {
+          "at": 1796689560.0,
+          "queued_bytes": 0.0,
+          "queued_count": 0.0
+        },
+        "e11-to-c": {
+          "at": 1796689560.0,
+          "queued_bytes": 0.0,
+          "queued_count": 0.0
+        },
+        "e11-unmatched": {
+          "at": 1796689560.0,
+          "queued_bytes": 0.0,
+          "queued_count": 0.0
+        }
+      },
+      "total": 1000
+    },
+    {
+      "at": 1796689645.4271832,
+      "connections": {
+        "e11-bd": {
+          "at": 1796689620.0,
+          "queued_bytes": 0.0,
+          "queued_count": 0.0
+        },
+        "e11-cd": {
+          "at": 1796689620.0,
+          "queued_bytes": 0.0,
+          "queued_count": 0.0
+        },
+        "e11-failed": {
+          "at": 1796689620.0,
+          "queued_bytes": 0.0,
+          "queued_count": 0.0
+        },
+        "e11-fed": {
+          "at": 1796689620.0,
+          "queued_bytes": 0.0,
+          "queued_count": 0.0
+        },
+        "e11-joined": {
+          "at": 1796689620.0,
+          "queued_bytes": 1000.0,
+          "queued_count": 1000.0
+        },
+        "e11-split": {
+          "at": 1796689620.0,
+          "queued_bytes": 0.0,
+          "queued_count": 0.0
+        },
+        "e11-split-failed": {
+          "at": 1796689620.0,
+          "queued_bytes": 0.0,
+          "queued_count": 0.0
+        },
+        "e11-staged": {
+          "at": 1796689620.0,
+          "queued_bytes": 0.0,
+          "queued_count": 0.0
+        },
+        "e11-to-b": {
+          "at": 1796689620.0,
+          "queued_bytes": 0.0,
+          "queued_count": 0.0
+        },
+        "e11-to-c": {
+          "at": 1796689620.0,
+          "queued_bytes": 0.0,
+          "queued_count": 0.0
+        },
+        "e11-unmatched": {
+          "at": 1796689620.0,
+          "queued_bytes": 0.0,
+          "queued_count": 0.0
+        }
+      },
+      "total": 1000
+    }
+  ],
+  "applied": true,
+  "before": [
+    {
+      "at": 1796689003.6418262,
+      "connections": {
+        "e11-bd": {
+          "at": 1796688900.0,
+          "queued_bytes": null,
+          "queued_count": null
+        },
+        "e11-cd": {
+          "at": 1796688900.0,
+          "queued_bytes": null,
+          "queued_count": null
+        },
+        "e11-failed": {
+          "at": 1796688900.0,
+          "queued_bytes": null,
+          "queued_count": null
+        },
+        "e11-fed": {
+          "at": 1796688900.0,
+          "queued_bytes": null,
+          "queued_count": null
+        },
+        "e11-joined": {
+          "at": 1796688900.0,
+          "queued_bytes": null,
+          "queued_count": null
+        },
+        "e11-split": {
+          "at": 1796688900.0,
+          "queued_bytes": null,
+          "queued_count": null
+        },
+        "e11-split-failed": {
+          "at": 1796688900.0,
+          "queued_bytes": null,
+          "queued_count": null
+        },
+        "e11-staged": {
+          "at": 1796688900.0,
+          "queued_bytes": null,
+          "queued_count": null
+        },
+        "e11-to-b": {
+          "at": 1796688900.0,
+          "queued_bytes": null,
+          "queued_count": null
+        },
+        "e11-to-c": {
+          "at": 1796688900.0,
+          "queued_bytes": null,
+          "queued_count": null
+        },
+        "e11-unmatched": {
+          "at": 1796688900.0,
+          "queued_bytes": null,
+          "queued_count": null
+        }
+      },
+      "total": null
+    },
+    {
+      "at": 1796689064.9805949,
+      "connections": {
+        "e11-bd": {
+          "at": 1796688960.0,
+          "queued_bytes": null,
+          "queued_count": null
+        },
+        "e11-cd": {
+          "at": 1796688960.0,
+          "queued_bytes": null,
+          "queued_count": null
+        },
+        "e11-failed": {
+          "at": 1796688960.0,
+          "queued_bytes": null,
+          "queued_count": null
+        },
+        "e11-fed": {
+          "at": 1796688960.0,
+          "queued_bytes": null,
+          "queued_count": null
+        },
+        "e11-joined": {
+          "at": 1796688960.0,
+          "queued_bytes": null,
+          "queued_count": null
+        },
+        "e11-split": {
+          "at": 1796688960.0,
+          "queued_bytes": null,
+          "queued_count": null
+        },
+        "e11-split-failed": {
+          "at": 1796688960.0,
+          "queued_bytes": null,
+          "queued_count": null
+        },
+        "e11-staged": {
+          "at": 1796688960.0,
+          "queued_bytes": null,
+          "queued_count": null
+        },
+        "e11-to-b": {
+          "at": 1796688960.0,
+          "queued_bytes": null,
+          "queued_count": null
+        },
+        "e11-to-c": {
+          "at": 1796688960.0,
+          "queued_bytes": null,
+          "queued_count": null
+        },
+        "e11-unmatched": {
+          "at": 1796688960.0,
+          "queued_bytes": null,
+          "queued_count": null
+        }
+      },
+      "total": null
+    },
+    {
+      "at": 1796689127.205696,
+      "connections": {
+        "e11-bd": {
+          "at": 1796689080.0,
+          "queued_bytes": 1.0,
+          "queued_count": 1.0
+        },
+        "e11-cd": {
+          "at": 1796689080.0,
+          "queued_bytes": 0.0,
+          "queued_count": 0.0
+        },
+        "e11-failed": {
+          "at": 1796689080.0,
+          "queued_bytes": 0.0,
+          "queued_count": 0.0
+        },
+        "e11-fed": {
+          "at": 1796689080.0,
+          "queued_bytes": 0.0,
+          "queued_count": 0.0
+        },
+        "e11-joined": {
+          "at": 1796689080.0,
+          "queued_bytes": 196.0,
+          "queued_count": 196.0
+        },
+        "e11-split": {
+          "at": 1796689080.0,
+          "queued_bytes": 803.0,
+          "queued_count": 803.0
+        },
+        "e11-split-failed": {
+          "at": 1796689080.0,
+          "queued_bytes": 0.0,
+          "queued_count": 0.0
+        },
+        "e11-staged": {
+          "at": 1796689080.0,
+          "queued_bytes": 0.0,
+          "queued_count": 0.0
+        },
+        "e11-to-b": {
+          "at": 1796689080.0,
+          "queued_bytes": 0.0,
+          "queued_count": 0.0
+        },
+        "e11-to-c": {
+          "at": 1796689080.0,
+          "queued_bytes": 0.0,
+          "queued_count": 0.0
+        },
+        "e11-unmatched": {
+          "at": 1796689080.0,
+          "queued_bytes": 0.0,
+          "queued_count": 0.0
+        }
+      },
+      "total": 1000
+    },
+    {
+      "at": 1796689188.267267,
+      "connections": {
+        "e11-bd": {
+          "at": 1796689140.0,
+          "queued_bytes": 1.0,
+          "queued_count": 1.0
+        },
+        "e11-cd": {
+          "at": 1796689140.0,
+          "queued_bytes": 0.0,
+          "queued_count": 0.0
+        },
+        "e11-failed": {
+          "at": 1796689140.0,
+          "queued_bytes": 0.0,
+          "queued_count": 0.0
+        },
+        "e11-fed": {
+          "at": 1796689140.0,
+          "queued_bytes": 0.0,
+          "queued_count": 0.0
+        },
+        "e11-joined": {
+          "at": 1796689140.0,
+          "queued_bytes": 296.0,
+          "queued_count": 296.0
+        },
+        "e11-split": {
+          "at": 1796689140.0,
+          "queued_bytes": 703.0,
+          "queued_count": 703.0
+        },
+        "e11-split-failed": {
+          "at": 1796689140.0,
+          "queued_bytes": 0.0,
+          "queued_count": 0.0
+        },
+        "e11-staged": {
+          "at": 1796689140.0,
+          "queued_bytes": 0.0,
+          "queued_count": 0.0
+        },
+        "e11-to-b": {
+          "at": 1796689140.0,
+          "queued_bytes": 0.0,
+          "queued_count": 0.0
+        },
+        "e11-to-c": {
+          "at": 1796689140.0,
+          "queued_bytes": 0.0,
+          "queued_count": 0.0
+        },
+        "e11-unmatched": {
+          "at": 1796689140.0,
+          "queued_bytes": 0.0,
+          "queued_count": 0.0
+        }
+      },
+      "total": 1000
+    }
+  ],
+  "cron": "0 16 0 8 12 ?",
+  "drains": false,
+  "empty": [
+    {
+      "at": 1796688344.749231,
+      "connections": {
+        "e11-bd": {
+          "at": null,
+          "queued_bytes": null,
+          "queued_count": null
+        },
+        "e11-cd": {
+          "at": null,
+          "queued_bytes": null,
+          "queued_count": null
+        },
+        "e11-failed": {
+          "at": null,
+          "queued_bytes": null,
+          "queued_count": null
+        },
+        "e11-fed": {
+          "at": null,
+          "queued_bytes": null,
+          "queued_count": null
+        },
+        "e11-joined": {
+          "at": null,
+          "queued_bytes": null,
+          "queued_count": null
+        },
+        "e11-split": {
+          "at": null,
+          "queued_bytes": null,
+          "queued_count": null
+        },
+        "e11-split-failed": {
+          "at": null,
+          "queued_bytes": null,
+          "queued_count": null
+        },
+        "e11-staged": {
+          "at": null,
+          "queued_bytes": null,
+          "queued_count": null
+        },
+        "e11-to-b": {
+          "at": null,
+          "queued_bytes": null,
+          "queued_count": null
+        },
+        "e11-to-c": {
+          "at": null,
+          "queued_bytes": null,
+          "queued_count": null
+        },
+        "e11-unmatched": {
+          "at": null,
+          "queued_bytes": null,
+          "queued_count": null
+        }
+      },
+      "total": null
+    },
+    {
+      "at": 1796688405.849995,
+      "connections": {
+        "e11-bd": {
+          "at": 1796688360.0,
+          "queued_bytes": 0.0,
+          "queued_count": 0.0
+        },
+        "e11-cd": {
+          "at": 1796688360.0,
+          "queued_bytes": 0.0,
+          "queued_count": 0.0
+        },
+        "e11-failed": {
+          "at": 1796688360.0,
+          "queued_bytes": 0.0,
+          "queued_count": 0.0
+        },
+        "e11-fed": {
+          "at": 1796688360.0,
+          "queued_bytes": 0.0,
+          "queued_count": 0.0
+        },
+        "e11-joined": {
+          "at": 1796688360.0,
+          "queued_bytes": 0.0,
+          "queued_count": 0.0
+        },
+        "e11-split": {
+          "at": 1796688360.0,
+          "queued_bytes": 0.0,
+          "queued_count": 0.0
+        },
+        "e11-split-failed": {
+          "at": 1796688360.0,
+          "queued_bytes": 0.0,
+          "queued_count": 0.0
+        },
+        "e11-staged": {
+          "at": 1796688360.0,
+          "queued_bytes": 0.0,
+          "queued_count": 0.0
+        },
+        "e11-to-b": {
+          "at": 1796688360.0,
+          "queued_bytes": 0.0,
+          "queued_count": 0.0
+        },
+        "e11-to-c": {
+          "at": 1796688360.0,
+          "queued_bytes": 0.0,
+          "queued_count": 0.0
+        },
+        "e11-unmatched": {
+          "at": 1796688360.0,
+          "queued_bytes": 0.0,
+          "queued_count": 0.0
+        }
+      },
+      "total": 0
+    },
+    {
+      "at": 1796688467.032075,
+      "connections": {
+        "e11-bd": {
+          "at": 1796688420.0,
+          "queued_bytes": 0.0,
+          "queued_count": 0.0
+        },
+        "e11-cd": {
+          "at": 1796688420.0,
+          "queued_bytes": 0.0,
+          "queued_count": 0.0
+        },
+        "e11-failed": {
+          "at": 1796688420.0,
+          "queued_bytes": 0.0,
+          "queued_count": 0.0
+        },
+        "e11-fed": {
+          "at": 1796688420.0,
+          "queued_bytes": 0.0,
+          "queued_count": 0.0
+        },
+        "e11-joined": {
+          "at": 1796688420.0,
+          "queued_bytes": 0.0,
+          "queued_count": 0.0
+        },
+        "e11-split": {
+          "at": 1796688420.0,
+          "queued_bytes": 0.0,
+          "queued_count": 0.0
+        },
+        "e11-split-failed": {
+          "at": 1796688420.0,
+          "queued_bytes": 0.0,
+          "queued_count": 0.0
+        },
+        "e11-staged": {
+          "at": 1796688420.0,
+          "queued_bytes": 0.0,
+          "queued_count": 0.0
+        },
+        "e11-to-b": {
+          "at": 1796688420.0,
+          "queued_bytes": 0.0,
+          "queued_count": 0.0
+        },
+        "e11-to-c": {
+          "at": 1796688420.0,
+          "queued_bytes": 0.0,
+          "queued_count": 0.0
+        },
+        "e11-unmatched": {
+          "at": 1796688420.0,
+          "queued_bytes": 0.0,
+          "queued_count": 0.0
+        }
+      },
+      "total": 0
+    }
+  ],
+  "environment": "pdf1130",
+  "evidence": {
+    "alerts": [],
+    "deployment": {
+      "alerts": {
+        "error": 0,
+        "info": 0,
+        "warning": 0
+      },
+      "cluster_size": "EXTRA_SMALL",
+      "error": null,
+      "flow_crn": "crn:cdp:df:us-west-1:<account>:flow:cdfx-edge",
+      "flow_version": 33,
+      "flow_version_crn": "crn:cdp:df:us-west-1:<account>:flow:cdfx-edge/v.33",
+      "name": "cdfx-edge",
+      "node_count": 1,
+      "state": "GOOD_HEALTH",
+      "updated": 1796689338281
+    },
+    "events": [
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYED_FLOW/c7c3180e-c18a-4ffd-b579-b579fb645859/ce3b9c5e-456f-498c-89d5-42bff069df01",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796689219171,
+        "name": "Change Flow Version Completed",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYED_FLOW/c7c3180e-c18a-4ffd-b579-b579fb645859/6048a482-02e1-4dfe-a444-3497c9090902",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796689196526,
+        "name": "Change Flow Version Initiated",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYED_FLOW/c7c3180e-c18a-4ffd-b579-b579fb645859/90aa26dd-4329-4455-85d6-4094f95ed205",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796688343725,
+        "name": "Deployed Flow Update Successful",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYED_FLOW/c7c3180e-c18a-4ffd-b579-b579fb645859/028481e6-a282-477f-8d8c-f5fef4cf0094",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796688343583,
+        "name": "Alert Rules Updated",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYED_FLOW/c7c3180e-c18a-4ffd-b579-b579fb645859/4627c073-da42-4d64-8416-3b3207645b3b",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796688342801,
+        "name": "Updating Alert Rules",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYED_FLOW/c7c3180e-c18a-4ffd-b579-b579fb645859/0c7036ab-0b40-41e2-a38a-1a69d7c34080",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796688342477,
+        "name": "Deployed Flow Update Initiated",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYED_FLOW/c7c3180e-c18a-4ffd-b579-b579fb645859/ddf5ee1a-7935-47dc-a0f0-55f7a1afea15",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796688291009,
+        "name": "Change Flow Version Completed",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYED_FLOW/c7c3180e-c18a-4ffd-b579-b579fb645859/e242117f-0f7e-46b4-abcb-6252a21bb26d",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796688260124,
+        "name": "Change Flow Version Initiated",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYED_FLOW/c7c3180e-c18a-4ffd-b579-b579fb645859/015eb648-a4a0-48d8-a911-614f3415e2b2",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796687153835,
+        "name": "Change Flow Version Completed",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYED_FLOW/c7c3180e-c18a-4ffd-b579-b579fb645859/47937708-f7ce-4238-b503-8aa01d884da0",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796687126114,
+        "name": "Change Flow Version Initiated",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYED_FLOW/c7c3180e-c18a-4ffd-b579-b579fb645859/f767073f-542a-4bd3-bdd6-6ba5de47cb71",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796686332466,
+        "name": "Deployed Flow Update Successful",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYED_FLOW/c7c3180e-c18a-4ffd-b579-b579fb645859/87f5061b-a7c0-4e21-8553-e8979576f5f3",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796686332322,
+        "name": "Alert Rules Updated",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYED_FLOW/c7c3180e-c18a-4ffd-b579-b579fb645859/df67865b-346f-4009-9720-7ed5aff95586",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796686331583,
+        "name": "Updating Alert Rules",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYED_FLOW/c7c3180e-c18a-4ffd-b579-b579fb645859/496ac1e6-2456-4d5e-a4fe-fc0ce16156e6",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796686331267,
+        "name": "Deployed Flow Update Initiated",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYED_FLOW/c7c3180e-c18a-4ffd-b579-b579fb645859/f0643160-db16-4e6b-bd62-cb4b4923c4a5",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796686303158,
+        "name": "Change Flow Version Completed",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYED_FLOW/c7c3180e-c18a-4ffd-b579-b579fb645859/61c856d3-dc30-4942-ac82-7b30cfac503b",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796686271750,
+        "name": "Change Flow Version Initiated",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYED_FLOW/c7c3180e-c18a-4ffd-b579-b579fb645859/0e0207b8-9a9c-4569-bf80-f48dd38b2eef",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796686243073,
+        "name": "Change Flow Version Completed",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYED_FLOW/c7c3180e-c18a-4ffd-b579-b579fb645859/01651f4b-1a66-4ed1-b676-f2d6f2e534e4",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796686191227,
+        "name": "Change Flow Version Initiated",
+        "severity": "INFO"
+      },
+      {
+        "alertType": "DEPLOYMENT_HEARTBEAT_MISSING_WARN_ALERT",
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYMENT/8c349555-339f-4e98-8555-4fb290fdd767/05be6965-fc36-4538-a04e-e82aa943402e",
+        "eventType": "ALERT",
+        "firstOccurrence": 1796620590957,
+        "name": "Deployment Failed to Heartbeat",
+        "severity": "WARN"
+      },
+      {
+        "alertType": "DEPLOYMENT_HEARTBEAT_MISSING_WARN_ALERT",
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYMENT/8c349555-339f-4e98-8555-4fb290fdd767/e99d4e1d-5537-4023-9407-0d9c57eff6ea",
+        "eventType": "ALERT",
+        "firstOccurrence": 1796567037087,
+        "name": "Deployment Failed to Heartbeat",
+        "severity": "WARN"
+      },
+      {
+        "alertType": "DEPLOYMENT_HEARTBEAT_MISSING_WARN_ALERT",
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYMENT/8c349555-339f-4e98-8555-4fb290fdd767/c430b8c9-edd6-4951-97b0-87ad1ed49766",
+        "eventType": "ALERT",
+        "firstOccurrence": 1796566853038,
+        "name": "Deployment Failed to Heartbeat",
+        "severity": "WARN"
+      },
+      {
+        "alertType": "DEPLOYMENT_HEARTBEAT_MISSING_WARN_ALERT",
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYMENT/8c349555-339f-4e98-8555-4fb290fdd767/64a811d2-a3b4-42a4-8130-9d913ec23d63",
+        "eventType": "ALERT",
+        "firstOccurrence": 1796543766504,
+        "name": "Deployment Failed to Heartbeat",
+        "severity": "WARN"
+      },
+      {
+        "alertType": "DEPLOYMENT_HEARTBEAT_MISSING_WARN_ALERT",
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYMENT/8c349555-339f-4e98-8555-4fb290fdd767/dc2ca042-1b16-4383-b04d-ef30616b1af0",
+        "eventType": "ALERT",
+        "firstOccurrence": 1796495935551,
+        "name": "Deployment Failed to Heartbeat",
+        "severity": "WARN"
+      },
+      {
+        "alertType": "DEPLOYMENT_HEARTBEAT_MISSING_WARN_ALERT",
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYMENT/8c349555-339f-4e98-8555-4fb290fdd767/32bc8d5c-7e65-43e3-85a9-1960fa4e133a",
+        "eventType": "ALERT",
+        "firstOccurrence": 1796364050945,
+        "name": "Deployment Failed to Heartbeat",
+        "severity": "WARN"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYED_FLOW/c7c3180e-c18a-4ffd-b579-b579fb645859/11721518-e0a8-4f61-b6b8-eba9a830966d",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796333876270,
+        "name": "Failed to Change Flow Version",
+        "severity": "ERROR"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYED_FLOW/c7c3180e-c18a-4ffd-b579-b579fb645859/a5c83081-f8fd-4016-bcd7-5c5434b4f503",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796332969403,
+        "name": "Change Flow Version Initiated",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYED_FLOW/c7c3180e-c18a-4ffd-b579-b579fb645859/166e5c6e-e290-4540-934b-e894bf2f74dd",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796332059860,
+        "name": "Deployed Flow Update Successful",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYED_FLOW/c7c3180e-c18a-4ffd-b579-b579fb645859/a475e29f-2544-436c-8e0a-6e8682225bb1",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796332059715,
+        "name": "Alert Rules Updated",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYED_FLOW/c7c3180e-c18a-4ffd-b579-b579fb645859/dda0da6a-ce1b-4ff5-bebe-90c8d0dfb2e5",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796332058995,
+        "name": "Updating Alert Rules",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYED_FLOW/c7c3180e-c18a-4ffd-b579-b579fb645859/e947aa57-6a53-41a2-867c-817fb644f0e4",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796332058592,
+        "name": "Deployed Flow Update Initiated",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYED_FLOW/c7c3180e-c18a-4ffd-b579-b579fb645859/29b5c6cd-ae4f-41da-8454-ab799b0eabac",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796332011712,
+        "name": "Change Flow Version Completed",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYED_FLOW/c7c3180e-c18a-4ffd-b579-b579fb645859/33da51fb-028c-410a-9d87-22156b14eaa2",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796331979522,
+        "name": "Change Flow Version Initiated",
+        "severity": "INFO"
+      },
+      {
+        "alertType": "NIFI_BULLETIN_ALERT",
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYMENT/8c349555-339f-4e98-8555-4fb290fdd767/774cdbde-11ae-4ae5-8a2b-5c757cb3fc43",
+        "eventType": "ALERT",
+        "firstOccurrence": 1796328453669,
+        "name": "Warning or Error Bulletin",
+        "severity": "WARN"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYMENT/8c349555-339f-4e98-8555-4fb290fdd767/89d20de6-800b-4cd7-9ec1-3aa6243cd93b",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796328415481,
+        "name": "Deployment Update Successful",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYMENT/8c349555-339f-4e98-8555-4fb290fdd767/6146c14d-04d3-4b18-bf72-d248b5fbd420",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796328415340,
+        "name": "Sizing and Scaling Updated",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYMENT/8c349555-339f-4e98-8555-4fb290fdd767/fe2f60d6-95f5-4f41-9792-731d496f7fda",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796328411800,
+        "name": "Deployment Pod Count Changed",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYMENT/8c349555-339f-4e98-8555-4fb290fdd767/8d16e860-1a83-4912-8acf-73283b8dec85",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796328346797,
+        "name": "Updating Sizing and Scaling",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYMENT/8c349555-339f-4e98-8555-4fb290fdd767/054e4fd8-56f5-4e61-9ee7-e84cb1c89c2f",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796328346732,
+        "name": "Alert Rules Updated",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYMENT/8c349555-339f-4e98-8555-4fb290fdd767/6cd042ce-63f5-4991-86b8-054e3eb02d1f",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796328332197,
+        "name": "Default Alert Rules Activated",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYMENT/8c349555-339f-4e98-8555-4fb290fdd767/e8bfece4-a73d-4faf-82e7-213a1422e37b",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796328331920,
+        "name": "Activating Default Alert Rules",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYMENT/8c349555-339f-4e98-8555-4fb290fdd767/3ce70eb7-97e7-4dcc-b2f4-89e0fb471383",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796328331855,
+        "name": "Updating Alert Rules",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYMENT/8c349555-339f-4e98-8555-4fb290fdd767/212a7cf2-bdd9-4ad6-b651-b51c8de98113",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796328331424,
+        "name": "Deployment Update Initiated",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYED_FLOW/c7c3180e-c18a-4ffd-b579-b579fb645859/f15f8de3-3fec-4449-a047-3a4dd92879da",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796327557101,
+        "name": "Change Flow Version Completed",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYED_FLOW/c7c3180e-c18a-4ffd-b579-b579fb645859/ed3c0ea6-6b1f-4117-b4a4-87e642af59d4",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796327528737,
+        "name": "Change Flow Version Initiated",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYMENT/8c349555-339f-4e98-8555-4fb290fdd767/79c6ba7f-f34d-4c4a-b8fe-9d09163a5e99",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796327501719,
+        "name": "Deployment Update Successful",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYMENT/8c349555-339f-4e98-8555-4fb290fdd767/08c3f7eb-3e7e-487e-80fb-6e10dc962199",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796327501578,
+        "name": "Sizing and Scaling Updated",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYMENT/8c349555-339f-4e98-8555-4fb290fdd767/cc4391c1-e9df-4622-a5be-1c599c4ec7df",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796327498687,
+        "name": "Deployment Pod Count Changed",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYMENT/8c349555-339f-4e98-8555-4fb290fdd767/6bfebe61-f9fd-49d4-9cbb-a1fea220dda5",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796327407525,
+        "name": "Updating Sizing and Scaling",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYMENT/8c349555-339f-4e98-8555-4fb290fdd767/577a1820-df58-4a40-8b6b-f0f76b77c622",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796327407461,
+        "name": "Alert Rules Updated",
+        "severity": "INFO"
+      },
+      {
+        "crn": "crn:cdp:df:us-west-1:<account>:event:DEPLOYMENT/8c349555-339f-4e98-8555-4fb290fdd767/1b303ff6-443f-4751-bd23-e3fab3b1e3c8",
+        "eventType": "STATUS_UPDATE",
+        "firstOccurrence": 1796327392692,
+        "name": "Default Alert Rules Activated",
+        "severity": "INFO"
+      }
+    ]
+  },
+  "fire": 1796688972.379065,
+  "fix": "E11-fix",
+  "fix_version": "crn:cdp:df:us-west-1:<account>:flow:cdfx-edge/v.33",
+  "id_diff": {
+    "added": [],
+    "kept": [
+      "connection e11-bd -> E11 Merge",
+      "connection e11-cd -> E11 Merge",
+      "connection e11-failed -> EXP Park",
+      "connection e11-fed -> E11 Route",
+      "connection e11-joined -> EXP Park",
+      "connection e11-split -> E11 Feed",
+      "connection e11-split-failed -> EXP Park",
+      "connection e11-staged -> E11 Split",
+      "connection e11-to-b -> E11 B",
+      "connection e11-to-c -> E11 C",
+      "connection e11-unmatched -> EXP Park",
+      "processor E11 B",
+      "processor E11 C",
+      "processor E11 Feed",
+      "processor E11 Merge",
+      "processor E11 Route",
+      "processor E11 Source",
+      "processor E11 Split",
+      "processor EXP Park"
+    ],
+    "removed": []
+  },
+  "live": true,
+  "load": "E11-load",
+  "load_swap": {
+    "during": [],
+    "events": [
+      "Change Flow Version Initiated",
+      "Change Flow Version Completed"
+    ],
+    "facts": {
+      "crn": "crn:cdp:df:us-west-1:<account>:deployedFlow:bd870233-2abe-40c3-9cd9-d7bcdae76960/c7c3180e-c18a-4ffd-b579-b579fb645859",
+      "detailed_state": "GOOD_HEALTH",
+      "error": null,
+      "flow_version": 32,
+      "flow_version_crn": "crn:cdp:df:us-west-1:<account>:flow:cdfx-edge/v.32",
+      "message": "Change flow version is complete.",
+      "state": "GOOD_HEALTH",
+      "valid_actions": []
+    },
+    "finished": 1796688336.446778,
+    "result": {
+      "argv": [
+        "df",
+        "change-flow-version-in-deployment",
+        "--service-crn",
+        "crn:cdp:df:us-west-1:<account>:service:bd870233-2abe-40c3-9cd9-d7bcdae76960",
+        "--deployment-crn",
+        "crn:cdp:df:us-west-1:<account>:deployment:bd870233-2abe-40c3-9cd9-d7bcdae76960/8c349555-339f-4e98-8555-4fb290fdd767",
+        "--deployed-flow-crn",
+        "crn:cdp:df:us-west-1:<account>:deployedFlow:bd870233-2abe-40c3-9cd9-d7bcdae76960/c7c3180e-c18a-4ffd-b579-b579fb645859",
+        "--flow-version-crn",
+        "crn:cdp:df:us-west-1:<account>:flow:cdfx-edge/v.32",
+        "--strategy",
+        "STOP_AND_EMPTY_QUEUES",
+        "--ignore-deployment-inbound-configuration-checks"
+      ],
+      "crn": "crn:cdp:df:us-west-1:<account>:deployedFlow:bd870233-2abe-40c3-9cd9-d7bcdae76960/c7c3180e-c18a-4ffd-b579-b579fb645859"
+    },
+    "started": 1796688255.13419
+  },
+  "load_version": "crn:cdp:df:us-west-1:<account>:flow:cdfx-edge/v.32",
+  "mechanism": "change",
+  "n": 1000,
+  "nifi_version": "2.6.0.4.12.0.2-1",
+  "probes": {},
+  "race_seconds": null,
+  "redeploy": {
+    "during": [
+      {
+        "at": 1796689198.911745,
+        "connections": {
+          "e11-bd": {
+            "at": 1796689140.0,
+            "queued_bytes": null,
+            "queued_count": null
+          },
+          "e11-cd": {
+            "at": 1796689140.0,
+            "queued_bytes": null,
+            "queued_count": null
+          },
+          "e11-failed": {
+            "at": 1796689140.0,
+            "queued_bytes": null,
+            "queued_count": null
+          },
+          "e11-fed": {
+            "at": 1796689140.0,
+            "queued_bytes": null,
+            "queued_count": null
+          },
+          "e11-joined": {
+            "at": 1796689140.0,
+            "queued_bytes": null,
+            "queued_count": null
+          },
+          "e11-split": {
+            "at": 1796689140.0,
+            "queued_bytes": null,
+            "queued_count": null
+          },
+          "e11-split-failed": {
+            "at": 1796689140.0,
+            "queued_bytes": null,
+            "queued_count": null
+          },
+          "e11-staged": {
+            "at": 1796689140.0,
+            "queued_bytes": null,
+            "queued_count": null
+          },
+          "e11-to-b": {
+            "at": 1796689140.0,
+            "queued_bytes": null,
+            "queued_count": null
+          },
+          "e11-to-c": {
+            "at": 1796689140.0,
+            "queued_bytes": null,
+            "queued_count": null
+          },
+          "e11-unmatched": {
+            "at": 1796689140.0,
+            "queued_bytes": null,
+            "queued_count": null
+          }
+        }
+      },
+      {
+        "at": 1796689272.1676228,
+        "connections": {
+          "e11-bd": {
+            "at": 1796689200.0,
+            "queued_bytes": 1.0,
+            "queued_count": 1.0
+          },
+          "e11-cd": {
+            "at": 1796689200.0,
+            "queued_bytes": 1.0,
+            "queued_count": 1.0
+          },
+          "e11-failed": {
+            "at": 1796689200.0,
+            "queued_bytes": 0.0,
+            "queued_count": 0.0
+          },
+          "e11-fed": {
+            "at": 1796689200.0,
+            "queued_bytes": 0.0,
+            "queued_count": 0.0
+          },
+          "e11-joined": {
+            "at": 1796689200.0,
+            "queued_bytes": 394.0,
+            "queued_count": 394.0
+          },
+          "e11-split": {
+            "at": 1796689200.0,
+            "queued_bytes": 604.0,
+            "queued_count": 604.0
+          },
+          "e11-split-failed": {
+            "at": 1796689200.0,
+            "queued_bytes": 0.0,
+            "queued_count": 0.0
+          },
+          "e11-staged": {
+            "at": 1796689200.0,
+            "queued_bytes": 0.0,
+            "queued_count": 0.0
+          },
+          "e11-to-b": {
+            "at": 1796689200.0,
+            "queued_bytes": 0.0,
+            "queued_count": 0.0
+          },
+          "e11-to-c": {
+            "at": 1796689200.0,
+            "queued_bytes": 0.0,
+            "queued_count": 0.0
+          },
+          "e11-unmatched": {
+            "at": 1796689200.0,
+            "queued_bytes": 0.0,
+            "queued_count": 0.0
+          }
+        }
+      }
+    ],
+    "events": [
+      "Change Flow Version Initiated",
+      "Change Flow Version Completed"
+    ],
+    "facts": {
+      "crn": "crn:cdp:df:us-west-1:<account>:deployedFlow:bd870233-2abe-40c3-9cd9-d7bcdae76960/c7c3180e-c18a-4ffd-b579-b579fb645859",
+      "detailed_state": "GOOD_HEALTH",
+      "error": null,
+      "flow_version": 33,
+      "flow_version_crn": "crn:cdp:df:us-west-1:<account>:flow:cdfx-edge/v.33",
+      "message": "Change flow version is complete.",
+      "state": "GOOD_HEALTH",
+      "valid_actions": []
+    },
+    "finished": 1796689273.16318,
+    "result": {
+      "argv": [
+        "df",
+        "change-flow-version-in-deployment",
+        "--service-crn",
+        "crn:cdp:df:us-west-1:<account>:service:bd870233-2abe-40c3-9cd9-d7bcdae76960",
+        "--deployment-crn",
+        "crn:cdp:df:us-west-1:<account>:deployment:bd870233-2abe-40c3-9cd9-d7bcdae76960/8c349555-339f-4e98-8555-4fb290fdd767",
+        "--deployed-flow-crn",
+        "crn:cdp:df:us-west-1:<account>:deployedFlow:bd870233-2abe-40c3-9cd9-d7bcdae76960/c7c3180e-c18a-4ffd-b579-b579fb645859",
+        "--flow-version-crn",
+        "crn:cdp:df:us-west-1:<account>:flow:cdfx-edge/v.33",
+        "--strategy",
+        "ONLY_RESTART_AFFECTED_COMPONENTS",
+        "--ignore-deployment-inbound-configuration-checks"
+      ],
+      "crn": "crn:cdp:df:us-west-1:<account>:deployedFlow:bd870233-2abe-40c3-9cd9-d7bcdae76960/c7c3180e-c18a-4ffd-b579-b579fb645859"
+    },
+    "started": 1796689190.9531798
+  },
+  "runs": "E11-fix",
+  "scale_to": null,
+  "started": "20261208T000412Z",
+  "strategy": "ONLY_RESTART_AFFECTED_COMPONENTS",
+  "suite": "edge",
+  "tallies": {
+    "e11-failed": [
+      0,
+      0
+    ]
+  },
+  "then": null,
+  "then_waits": false,
+  "trial": "E11",
+  "verdict": "preserved (1000/1000); e11-failed 0 -> 0",
+  "wait_minutes": null
+}

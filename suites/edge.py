@@ -168,16 +168,19 @@ is lost or duplicated.
         two FlowFiles for each pair that came through while B was down,
         past the first five (a pair every 1.2 s at N=1000), so it also
         tells how long B was down. N must be even.
+        Seen live: the swap went out with 296 of 1000 halves joined and
+        applied in 82 s; all 1000 were joined in the end and e11-failed
+        stayed 0. So B was down for less than about five pairs' worth of
+        flow (~6 s): the 82 s are CDF's, not B's downtime.
     E11b the same diamond; the fix restarts Merge itself. NiFi holds the
         FlowFiles of an open bin in an uncommitted session, so a stop
         should hand them back to e11-bd and e11-cd, and the groups complete
         once it runs again: e11-failed should stay 0.
 
 Each trial's record has the queue readings taken while CDF works
-(redeploy.during). The ListFile, PutFile, DebugFlow and RouteOnAttribute
-property keys, ListenHTTP's 503s and a writable /tmp have worked live
-(E2-E5, E10); the SplitText and MergeContent keys are unverified until
-E11 runs.
+(redeploy.during). Every property key the suite sets (ListFile, PutFile,
+DebugFlow, RouteOnAttribute, SplitText, MergeContent), ListenHTTP's 503s
+and a writable /tmp have worked live (E2-E5, E10, E11).
 """
 
 from cdfx import config

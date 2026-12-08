@@ -1,0 +1,828 @@
+{
+  "externalControllerServices": {},
+  "flowContents": {
+    "comments": "Edge-case redeploy tests. Built by suites/edge.py (cdf_redeploy_tests).",
+    "componentType": "PROCESS_GROUP",
+    "connections": [],
+    "controllerServices": [],
+    "defaultBackPressureDataSizeThreshold": "1 GB",
+    "defaultBackPressureObjectThreshold": 10000,
+    "defaultFlowFileExpiration": "0 sec",
+    "executionEngine": null,
+    "flowFileConcurrency": "UNBOUNDED",
+    "flowFileOutboundPolicy": "STREAM_WHEN_AVAILABLE",
+    "funnels": [],
+    "groupIdentifier": null,
+    "identifier": "bea9d7f0-5915-51f7-a53e-f46d5fb9aef4",
+    "inputPorts": [],
+    "instanceIdentifier": null,
+    "labels": [],
+    "logFileSuffix": null,
+    "maxConcurrentTasks": null,
+    "name": "cdfx-edge",
+    "outputPorts": [],
+    "parameterContextName": null,
+    "position": null,
+    "processGroups": [
+      {
+        "comments": "1000 FlowFiles per batch, held in front of EXP Park.",
+        "componentType": "PROCESS_GROUP",
+        "connections": [
+          {
+            "backPressureDataSizeThreshold": "1 GB",
+            "backPressureObjectThreshold": 10000,
+            "bends": [],
+            "comments": null,
+            "componentType": "CONNECTION",
+            "destination": {
+              "comments": null,
+              "groupId": "befc9bed-854b-5dfe-8eb0-1fa9be4009ab",
+              "id": "b40e0380-2217-583c-af05-7ae94a4ffe32",
+              "instanceIdentifier": null,
+              "name": "E11 Split",
+              "type": "PROCESSOR"
+            },
+            "flowFileExpiration": "0 sec",
+            "groupIdentifier": "befc9bed-854b-5dfe-8eb0-1fa9be4009ab",
+            "identifier": "7a5c620f-4467-5602-988d-21331dc0c39d",
+            "instanceIdentifier": null,
+            "labelIndex": 1,
+            "loadBalanceCompression": "DO_NOT_COMPRESS",
+            "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+            "name": "e11-staged",
+            "partitioningAttribute": null,
+            "position": null,
+            "prioritizers": [],
+            "selectedRelationships": [
+              "success"
+            ],
+            "source": {
+              "comments": null,
+              "groupId": "befc9bed-854b-5dfe-8eb0-1fa9be4009ab",
+              "id": "c3704857-6e7e-5d5c-8d23-b224960dbefa",
+              "instanceIdentifier": null,
+              "name": "E11 Source",
+              "type": "PROCESSOR"
+            },
+            "zIndex": 0
+          },
+          {
+            "backPressureDataSizeThreshold": "1 GB",
+            "backPressureObjectThreshold": 10000,
+            "bends": [],
+            "comments": null,
+            "componentType": "CONNECTION",
+            "destination": {
+              "comments": null,
+              "groupId": "befc9bed-854b-5dfe-8eb0-1fa9be4009ab",
+              "id": "a76c77d4-d49f-578c-bf43-f9f595fe7607",
+              "instanceIdentifier": null,
+              "name": "EXP Park",
+              "type": "PROCESSOR"
+            },
+            "flowFileExpiration": "0 sec",
+            "groupIdentifier": "befc9bed-854b-5dfe-8eb0-1fa9be4009ab",
+            "identifier": "bfba16ad-7d94-59e5-91df-a214d97ee4c2",
+            "instanceIdentifier": null,
+            "labelIndex": 1,
+            "loadBalanceCompression": "DO_NOT_COMPRESS",
+            "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+            "name": "e11-split-failed",
+            "partitioningAttribute": null,
+            "position": null,
+            "prioritizers": [],
+            "selectedRelationships": [
+              "failure"
+            ],
+            "source": {
+              "comments": null,
+              "groupId": "befc9bed-854b-5dfe-8eb0-1fa9be4009ab",
+              "id": "b40e0380-2217-583c-af05-7ae94a4ffe32",
+              "instanceIdentifier": null,
+              "name": "E11 Split",
+              "type": "PROCESSOR"
+            },
+            "zIndex": 0
+          },
+          {
+            "backPressureDataSizeThreshold": "1 GB",
+            "backPressureObjectThreshold": 10000,
+            "bends": [],
+            "comments": null,
+            "componentType": "CONNECTION",
+            "destination": {
+              "comments": null,
+              "groupId": "befc9bed-854b-5dfe-8eb0-1fa9be4009ab",
+              "id": "9ae21f92-e33a-5c52-ae20-a8e62a85ba97",
+              "instanceIdentifier": null,
+              "name": "E11 Feed",
+              "type": "PROCESSOR"
+            },
+            "flowFileExpiration": "0 sec",
+            "groupIdentifier": "befc9bed-854b-5dfe-8eb0-1fa9be4009ab",
+            "identifier": "5ae00181-7c7e-5a25-921e-c679098f4b39",
+            "instanceIdentifier": null,
+            "labelIndex": 1,
+            "loadBalanceCompression": "DO_NOT_COMPRESS",
+            "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+            "name": "e11-split",
+            "partitioningAttribute": null,
+            "position": null,
+            "prioritizers": [],
+            "selectedRelationships": [
+              "splits"
+            ],
+            "source": {
+              "comments": null,
+              "groupId": "befc9bed-854b-5dfe-8eb0-1fa9be4009ab",
+              "id": "b40e0380-2217-583c-af05-7ae94a4ffe32",
+              "instanceIdentifier": null,
+              "name": "E11 Split",
+              "type": "PROCESSOR"
+            },
+            "zIndex": 0
+          },
+          {
+            "backPressureDataSizeThreshold": "1 GB",
+            "backPressureObjectThreshold": 10000,
+            "bends": [],
+            "comments": null,
+            "componentType": "CONNECTION",
+            "destination": {
+              "comments": null,
+              "groupId": "befc9bed-854b-5dfe-8eb0-1fa9be4009ab",
+              "id": "3858f472-132d-5565-b4b6-6b96ff20f980",
+              "instanceIdentifier": null,
+              "name": "E11 Route",
+              "type": "PROCESSOR"
+            },
+            "flowFileExpiration": "0 sec",
+            "groupIdentifier": "befc9bed-854b-5dfe-8eb0-1fa9be4009ab",
+            "identifier": "7372e24a-24b6-5664-8960-b888ce591a19",
+            "instanceIdentifier": null,
+            "labelIndex": 1,
+            "loadBalanceCompression": "DO_NOT_COMPRESS",
+            "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+            "name": "e11-fed",
+            "partitioningAttribute": null,
+            "position": null,
+            "prioritizers": [],
+            "selectedRelationships": [
+              "success"
+            ],
+            "source": {
+              "comments": null,
+              "groupId": "befc9bed-854b-5dfe-8eb0-1fa9be4009ab",
+              "id": "9ae21f92-e33a-5c52-ae20-a8e62a85ba97",
+              "instanceIdentifier": null,
+              "name": "E11 Feed",
+              "type": "PROCESSOR"
+            },
+            "zIndex": 0
+          },
+          {
+            "backPressureDataSizeThreshold": "1 GB",
+            "backPressureObjectThreshold": 10000,
+            "bends": [],
+            "comments": null,
+            "componentType": "CONNECTION",
+            "destination": {
+              "comments": null,
+              "groupId": "befc9bed-854b-5dfe-8eb0-1fa9be4009ab",
+              "id": "8f3d2352-de95-513d-a206-1bd12b4c1ad2",
+              "instanceIdentifier": null,
+              "name": "E11 B",
+              "type": "PROCESSOR"
+            },
+            "flowFileExpiration": "0 sec",
+            "groupIdentifier": "befc9bed-854b-5dfe-8eb0-1fa9be4009ab",
+            "identifier": "066f835b-0396-590a-905e-342a46a51e62",
+            "instanceIdentifier": null,
+            "labelIndex": 1,
+            "loadBalanceCompression": "DO_NOT_COMPRESS",
+            "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+            "name": "e11-to-b",
+            "partitioningAttribute": null,
+            "position": null,
+            "prioritizers": [],
+            "selectedRelationships": [
+              "b"
+            ],
+            "source": {
+              "comments": null,
+              "groupId": "befc9bed-854b-5dfe-8eb0-1fa9be4009ab",
+              "id": "3858f472-132d-5565-b4b6-6b96ff20f980",
+              "instanceIdentifier": null,
+              "name": "E11 Route",
+              "type": "PROCESSOR"
+            },
+            "zIndex": 0
+          },
+          {
+            "backPressureDataSizeThreshold": "1 GB",
+            "backPressureObjectThreshold": 10000,
+            "bends": [],
+            "comments": null,
+            "componentType": "CONNECTION",
+            "destination": {
+              "comments": null,
+              "groupId": "befc9bed-854b-5dfe-8eb0-1fa9be4009ab",
+              "id": "b2ad4d44-c320-5d75-ad67-bc6e753f3fa4",
+              "instanceIdentifier": null,
+              "name": "E11 C",
+              "type": "PROCESSOR"
+            },
+            "flowFileExpiration": "0 sec",
+            "groupIdentifier": "befc9bed-854b-5dfe-8eb0-1fa9be4009ab",
+            "identifier": "460028c2-64b8-5527-90e2-fedde917c65a",
+            "instanceIdentifier": null,
+            "labelIndex": 1,
+            "loadBalanceCompression": "DO_NOT_COMPRESS",
+            "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+            "name": "e11-to-c",
+            "partitioningAttribute": null,
+            "position": null,
+            "prioritizers": [],
+            "selectedRelationships": [
+              "c"
+            ],
+            "source": {
+              "comments": null,
+              "groupId": "befc9bed-854b-5dfe-8eb0-1fa9be4009ab",
+              "id": "3858f472-132d-5565-b4b6-6b96ff20f980",
+              "instanceIdentifier": null,
+              "name": "E11 Route",
+              "type": "PROCESSOR"
+            },
+            "zIndex": 0
+          },
+          {
+            "backPressureDataSizeThreshold": "1 GB",
+            "backPressureObjectThreshold": 10000,
+            "bends": [],
+            "comments": null,
+            "componentType": "CONNECTION",
+            "destination": {
+              "comments": null,
+              "groupId": "befc9bed-854b-5dfe-8eb0-1fa9be4009ab",
+              "id": "a76c77d4-d49f-578c-bf43-f9f595fe7607",
+              "instanceIdentifier": null,
+              "name": "EXP Park",
+              "type": "PROCESSOR"
+            },
+            "flowFileExpiration": "0 sec",
+            "groupIdentifier": "befc9bed-854b-5dfe-8eb0-1fa9be4009ab",
+            "identifier": "e58106bb-5153-59d5-836b-b17ce54c081d",
+            "instanceIdentifier": null,
+            "labelIndex": 1,
+            "loadBalanceCompression": "DO_NOT_COMPRESS",
+            "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+            "name": "e11-unmatched",
+            "partitioningAttribute": null,
+            "position": null,
+            "prioritizers": [],
+            "selectedRelationships": [
+              "unmatched"
+            ],
+            "source": {
+              "comments": null,
+              "groupId": "befc9bed-854b-5dfe-8eb0-1fa9be4009ab",
+              "id": "3858f472-132d-5565-b4b6-6b96ff20f980",
+              "instanceIdentifier": null,
+              "name": "E11 Route",
+              "type": "PROCESSOR"
+            },
+            "zIndex": 0
+          },
+          {
+            "backPressureDataSizeThreshold": "1 GB",
+            "backPressureObjectThreshold": 10000,
+            "bends": [],
+            "comments": null,
+            "componentType": "CONNECTION",
+            "destination": {
+              "comments": null,
+              "groupId": "befc9bed-854b-5dfe-8eb0-1fa9be4009ab",
+              "id": "c380d250-f85d-51ce-8b36-78153c3fa544",
+              "instanceIdentifier": null,
+              "name": "E11 Merge",
+              "type": "PROCESSOR"
+            },
+            "flowFileExpiration": "0 sec",
+            "groupIdentifier": "befc9bed-854b-5dfe-8eb0-1fa9be4009ab",
+            "identifier": "0cabb8b9-0c95-5d43-b690-01c2b5c529e0",
+            "instanceIdentifier": null,
+            "labelIndex": 1,
+            "loadBalanceCompression": "DO_NOT_COMPRESS",
+            "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+            "name": "e11-bd",
+            "partitioningAttribute": null,
+            "position": null,
+            "prioritizers": [],
+            "selectedRelationships": [
+              "success"
+            ],
+            "source": {
+              "comments": null,
+              "groupId": "befc9bed-854b-5dfe-8eb0-1fa9be4009ab",
+              "id": "8f3d2352-de95-513d-a206-1bd12b4c1ad2",
+              "instanceIdentifier": null,
+              "name": "E11 B",
+              "type": "PROCESSOR"
+            },
+            "zIndex": 0
+          },
+          {
+            "backPressureDataSizeThreshold": "1 GB",
+            "backPressureObjectThreshold": 10000,
+            "bends": [],
+            "comments": null,
+            "componentType": "CONNECTION",
+            "destination": {
+              "comments": null,
+              "groupId": "befc9bed-854b-5dfe-8eb0-1fa9be4009ab",
+              "id": "c380d250-f85d-51ce-8b36-78153c3fa544",
+              "instanceIdentifier": null,
+              "name": "E11 Merge",
+              "type": "PROCESSOR"
+            },
+            "flowFileExpiration": "0 sec",
+            "groupIdentifier": "befc9bed-854b-5dfe-8eb0-1fa9be4009ab",
+            "identifier": "5c6528cc-dfb6-57b8-99af-5311fbd72245",
+            "instanceIdentifier": null,
+            "labelIndex": 1,
+            "loadBalanceCompression": "DO_NOT_COMPRESS",
+            "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+            "name": "e11-cd",
+            "partitioningAttribute": null,
+            "position": null,
+            "prioritizers": [],
+            "selectedRelationships": [
+              "success"
+            ],
+            "source": {
+              "comments": null,
+              "groupId": "befc9bed-854b-5dfe-8eb0-1fa9be4009ab",
+              "id": "b2ad4d44-c320-5d75-ad67-bc6e753f3fa4",
+              "instanceIdentifier": null,
+              "name": "E11 C",
+              "type": "PROCESSOR"
+            },
+            "zIndex": 0
+          },
+          {
+            "backPressureDataSizeThreshold": "1 GB",
+            "backPressureObjectThreshold": 10000,
+            "bends": [],
+            "comments": null,
+            "componentType": "CONNECTION",
+            "destination": {
+              "comments": null,
+              "groupId": "befc9bed-854b-5dfe-8eb0-1fa9be4009ab",
+              "id": "a76c77d4-d49f-578c-bf43-f9f595fe7607",
+              "instanceIdentifier": null,
+              "name": "EXP Park",
+              "type": "PROCESSOR"
+            },
+            "flowFileExpiration": "0 sec",
+            "groupIdentifier": "befc9bed-854b-5dfe-8eb0-1fa9be4009ab",
+            "identifier": "f73017bf-dc7c-5a27-ad89-b7330f9603aa",
+            "instanceIdentifier": null,
+            "labelIndex": 1,
+            "loadBalanceCompression": "DO_NOT_COMPRESS",
+            "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+            "name": "e11-joined",
+            "partitioningAttribute": null,
+            "position": null,
+            "prioritizers": [],
+            "selectedRelationships": [
+              "original"
+            ],
+            "source": {
+              "comments": null,
+              "groupId": "befc9bed-854b-5dfe-8eb0-1fa9be4009ab",
+              "id": "c380d250-f85d-51ce-8b36-78153c3fa544",
+              "instanceIdentifier": null,
+              "name": "E11 Merge",
+              "type": "PROCESSOR"
+            },
+            "zIndex": 0
+          },
+          {
+            "backPressureDataSizeThreshold": "1 GB",
+            "backPressureObjectThreshold": 10000,
+            "bends": [],
+            "comments": null,
+            "componentType": "CONNECTION",
+            "destination": {
+              "comments": null,
+              "groupId": "befc9bed-854b-5dfe-8eb0-1fa9be4009ab",
+              "id": "a76c77d4-d49f-578c-bf43-f9f595fe7607",
+              "instanceIdentifier": null,
+              "name": "EXP Park",
+              "type": "PROCESSOR"
+            },
+            "flowFileExpiration": "0 sec",
+            "groupIdentifier": "befc9bed-854b-5dfe-8eb0-1fa9be4009ab",
+            "identifier": "2e0cb4ee-f127-5a40-8f49-4a13af143e54",
+            "instanceIdentifier": null,
+            "labelIndex": 1,
+            "loadBalanceCompression": "DO_NOT_COMPRESS",
+            "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+            "name": "e11-failed",
+            "partitioningAttribute": null,
+            "position": null,
+            "prioritizers": [],
+            "selectedRelationships": [
+              "failure"
+            ],
+            "source": {
+              "comments": null,
+              "groupId": "befc9bed-854b-5dfe-8eb0-1fa9be4009ab",
+              "id": "c380d250-f85d-51ce-8b36-78153c3fa544",
+              "instanceIdentifier": null,
+              "name": "E11 Merge",
+              "type": "PROCESSOR"
+            },
+            "zIndex": 0
+          }
+        ],
+        "controllerServices": [],
+        "defaultBackPressureDataSizeThreshold": "1 GB",
+        "defaultBackPressureObjectThreshold": 10000,
+        "defaultFlowFileExpiration": "0 sec",
+        "executionEngine": null,
+        "flowFileConcurrency": "UNBOUNDED",
+        "flowFileOutboundPolicy": "STREAM_WHEN_AVAILABLE",
+        "funnels": [],
+        "groupIdentifier": "bea9d7f0-5915-51f7-a53e-f46d5fb9aef4",
+        "identifier": "befc9bed-854b-5dfe-8eb0-1fa9be4009ab",
+        "inputPorts": [],
+        "instanceIdentifier": null,
+        "labels": [],
+        "logFileSuffix": null,
+        "maxConcurrentTasks": null,
+        "name": "EXP Edge",
+        "outputPorts": [],
+        "parameterContextName": "cdfx-edge",
+        "position": {
+          "x": 0.0,
+          "y": 0.0
+        },
+        "processGroups": [],
+        "processors": [
+          {
+            "annotationData": null,
+            "autoTerminatedRelationships": [
+              "success"
+            ],
+            "backoffMechanism": "PENALIZE_FLOWFILE",
+            "bulletinLevel": "WARN",
+            "bundle": {
+              "artifact": "nifi-update-attribute-nar",
+              "group": "org.apache.nifi",
+              "version": "2.6.0.4.12.0.2-1"
+            },
+            "comments": "",
+            "componentType": "PROCESSOR",
+            "concurrentlySchedulableTaskCount": 1,
+            "executionNode": "ALL",
+            "groupIdentifier": "befc9bed-854b-5dfe-8eb0-1fa9be4009ab",
+            "identifier": "a76c77d4-d49f-578c-bf43-f9f595fe7607",
+            "instanceIdentifier": null,
+            "maxBackoffPeriod": "10 mins",
+            "name": "EXP Park",
+            "penaltyDuration": "30 sec",
+            "position": {
+              "x": 0.0,
+              "y": 0.0
+            },
+            "properties": {
+              "Store State": "Do not store state"
+            },
+            "propertyDescriptors": {},
+            "retriedRelationships": [],
+            "retryCount": 10,
+            "runDurationMillis": 0,
+            "scheduledState": "DISABLED",
+            "schedulingPeriod": "1 sec",
+            "schedulingStrategy": "TIMER_DRIVEN",
+            "style": {},
+            "type": "org.apache.nifi.processors.attributes.UpdateAttribute",
+            "yieldDuration": "1 sec"
+          },
+          {
+            "annotationData": null,
+            "autoTerminatedRelationships": [],
+            "backoffMechanism": "PENALIZE_FLOWFILE",
+            "bulletinLevel": "WARN",
+            "bundle": {
+              "artifact": "nifi-standard-nar",
+              "group": "org.apache.nifi",
+              "version": "2.6.0.4.12.0.2-1"
+            },
+            "comments": "",
+            "componentType": "PROCESSOR",
+            "concurrentlySchedulableTaskCount": 1,
+            "executionNode": "ALL",
+            "groupIdentifier": "befc9bed-854b-5dfe-8eb0-1fa9be4009ab",
+            "identifier": "c3704857-6e7e-5d5c-8d23-b224960dbefa",
+            "instanceIdentifier": null,
+            "maxBackoffPeriod": "10 mins",
+            "name": "E11 Source",
+            "penaltyDuration": "30 sec",
+            "position": {
+              "x": 0.0,
+              "y": 200.0
+            },
+            "properties": {
+              "Batch Size": "500",
+              "Data Format": "Text",
+              "File Size": "1 KB",
+              "Unique FlowFiles": "false",
+              "generate-ff-custom-text": "1\n2"
+            },
+            "propertyDescriptors": {},
+            "retriedRelationships": [],
+            "retryCount": 10,
+            "runDurationMillis": 0,
+            "scheduledState": "ENABLED",
+            "schedulingPeriod": "0 16 0 8 12 ?",
+            "schedulingStrategy": "CRON_DRIVEN",
+            "style": {},
+            "type": "org.apache.nifi.processors.standard.GenerateFlowFile",
+            "yieldDuration": "1 sec"
+          },
+          {
+            "annotationData": null,
+            "autoTerminatedRelationships": [
+              "original"
+            ],
+            "backoffMechanism": "PENALIZE_FLOWFILE",
+            "bulletinLevel": "WARN",
+            "bundle": {
+              "artifact": "nifi-standard-nar",
+              "group": "org.apache.nifi",
+              "version": "2.6.0.4.12.0.2-1"
+            },
+            "comments": "",
+            "componentType": "PROCESSOR",
+            "concurrentlySchedulableTaskCount": 1,
+            "executionNode": "ALL",
+            "groupIdentifier": "befc9bed-854b-5dfe-8eb0-1fa9be4009ab",
+            "identifier": "b40e0380-2217-583c-af05-7ae94a4ffe32",
+            "instanceIdentifier": null,
+            "maxBackoffPeriod": "10 mins",
+            "name": "E11 Split",
+            "penaltyDuration": "30 sec",
+            "position": {
+              "x": 0.0,
+              "y": 400.0
+            },
+            "properties": {
+              "Header Line Count": "0",
+              "Line Split Count": "1"
+            },
+            "propertyDescriptors": {},
+            "retriedRelationships": [],
+            "retryCount": 10,
+            "runDurationMillis": 0,
+            "scheduledState": "ENABLED",
+            "schedulingPeriod": "0 sec",
+            "schedulingStrategy": "TIMER_DRIVEN",
+            "style": {},
+            "type": "org.apache.nifi.processors.standard.SplitText",
+            "yieldDuration": "1 sec"
+          },
+          {
+            "annotationData": null,
+            "autoTerminatedRelationships": [],
+            "backoffMechanism": "PENALIZE_FLOWFILE",
+            "bulletinLevel": "WARN",
+            "bundle": {
+              "artifact": "nifi-update-attribute-nar",
+              "group": "org.apache.nifi",
+              "version": "2.6.0.4.12.0.2-1"
+            },
+            "comments": "",
+            "componentType": "PROCESSOR",
+            "concurrentlySchedulableTaskCount": 1,
+            "executionNode": "ALL",
+            "groupIdentifier": "befc9bed-854b-5dfe-8eb0-1fa9be4009ab",
+            "identifier": "9ae21f92-e33a-5c52-ae20-a8e62a85ba97",
+            "instanceIdentifier": null,
+            "maxBackoffPeriod": "10 mins",
+            "name": "E11 Feed",
+            "penaltyDuration": "30 sec",
+            "position": {
+              "x": 0.0,
+              "y": 600.0
+            },
+            "properties": {
+              "Store State": "Do not store state"
+            },
+            "propertyDescriptors": {},
+            "retriedRelationships": [],
+            "retryCount": 10,
+            "runDurationMillis": 0,
+            "scheduledState": "ENABLED",
+            "schedulingPeriod": "600 millis",
+            "schedulingStrategy": "TIMER_DRIVEN",
+            "style": {},
+            "type": "org.apache.nifi.processors.attributes.UpdateAttribute",
+            "yieldDuration": "1 sec"
+          },
+          {
+            "annotationData": null,
+            "autoTerminatedRelationships": [],
+            "backoffMechanism": "PENALIZE_FLOWFILE",
+            "bulletinLevel": "WARN",
+            "bundle": {
+              "artifact": "nifi-standard-nar",
+              "group": "org.apache.nifi",
+              "version": "2.6.0.4.12.0.2-1"
+            },
+            "comments": "",
+            "componentType": "PROCESSOR",
+            "concurrentlySchedulableTaskCount": 1,
+            "executionNode": "ALL",
+            "groupIdentifier": "befc9bed-854b-5dfe-8eb0-1fa9be4009ab",
+            "identifier": "3858f472-132d-5565-b4b6-6b96ff20f980",
+            "instanceIdentifier": null,
+            "maxBackoffPeriod": "10 mins",
+            "name": "E11 Route",
+            "penaltyDuration": "30 sec",
+            "position": {
+              "x": 0.0,
+              "y": 800.0
+            },
+            "properties": {
+              "Routing Strategy": "Route to Property name",
+              "b": "${fragment.index:equals('1')}",
+              "c": "${fragment.index:equals('2')}"
+            },
+            "propertyDescriptors": {},
+            "retriedRelationships": [],
+            "retryCount": 10,
+            "runDurationMillis": 0,
+            "scheduledState": "ENABLED",
+            "schedulingPeriod": "0 sec",
+            "schedulingStrategy": "TIMER_DRIVEN",
+            "style": {},
+            "type": "org.apache.nifi.processors.standard.RouteOnAttribute",
+            "yieldDuration": "1 sec"
+          },
+          {
+            "annotationData": null,
+            "autoTerminatedRelationships": [],
+            "backoffMechanism": "PENALIZE_FLOWFILE",
+            "bulletinLevel": "WARN",
+            "bundle": {
+              "artifact": "nifi-update-attribute-nar",
+              "group": "org.apache.nifi",
+              "version": "2.6.0.4.12.0.2-1"
+            },
+            "comments": "",
+            "componentType": "PROCESSOR",
+            "concurrentlySchedulableTaskCount": 1,
+            "executionNode": "ALL",
+            "groupIdentifier": "befc9bed-854b-5dfe-8eb0-1fa9be4009ab",
+            "identifier": "8f3d2352-de95-513d-a206-1bd12b4c1ad2",
+            "instanceIdentifier": null,
+            "maxBackoffPeriod": "10 mins",
+            "name": "E11 B",
+            "penaltyDuration": "31 sec",
+            "position": {
+              "x": 0.0,
+              "y": 1000.0
+            },
+            "properties": {
+              "Store State": "Do not store state"
+            },
+            "propertyDescriptors": {},
+            "retriedRelationships": [],
+            "retryCount": 10,
+            "runDurationMillis": 0,
+            "scheduledState": "ENABLED",
+            "schedulingPeriod": "0 sec",
+            "schedulingStrategy": "TIMER_DRIVEN",
+            "style": {},
+            "type": "org.apache.nifi.processors.attributes.UpdateAttribute",
+            "yieldDuration": "1 sec"
+          },
+          {
+            "annotationData": null,
+            "autoTerminatedRelationships": [],
+            "backoffMechanism": "PENALIZE_FLOWFILE",
+            "bulletinLevel": "WARN",
+            "bundle": {
+              "artifact": "nifi-update-attribute-nar",
+              "group": "org.apache.nifi",
+              "version": "2.6.0.4.12.0.2-1"
+            },
+            "comments": "",
+            "componentType": "PROCESSOR",
+            "concurrentlySchedulableTaskCount": 1,
+            "executionNode": "ALL",
+            "groupIdentifier": "befc9bed-854b-5dfe-8eb0-1fa9be4009ab",
+            "identifier": "b2ad4d44-c320-5d75-ad67-bc6e753f3fa4",
+            "instanceIdentifier": null,
+            "maxBackoffPeriod": "10 mins",
+            "name": "E11 C",
+            "penaltyDuration": "30 sec",
+            "position": {
+              "x": 0.0,
+              "y": 1200.0
+            },
+            "properties": {
+              "Store State": "Do not store state"
+            },
+            "propertyDescriptors": {},
+            "retriedRelationships": [],
+            "retryCount": 10,
+            "runDurationMillis": 0,
+            "scheduledState": "ENABLED",
+            "schedulingPeriod": "0 sec",
+            "schedulingStrategy": "TIMER_DRIVEN",
+            "style": {},
+            "type": "org.apache.nifi.processors.attributes.UpdateAttribute",
+            "yieldDuration": "1 sec"
+          },
+          {
+            "annotationData": null,
+            "autoTerminatedRelationships": [
+              "merged"
+            ],
+            "backoffMechanism": "PENALIZE_FLOWFILE",
+            "bulletinLevel": "WARN",
+            "bundle": {
+              "artifact": "nifi-standard-nar",
+              "group": "org.apache.nifi",
+              "version": "2.6.0.4.12.0.2-1"
+            },
+            "comments": "",
+            "componentType": "PROCESSOR",
+            "concurrentlySchedulableTaskCount": 1,
+            "executionNode": "ALL",
+            "groupIdentifier": "befc9bed-854b-5dfe-8eb0-1fa9be4009ab",
+            "identifier": "c380d250-f85d-51ce-8b36-78153c3fa544",
+            "instanceIdentifier": null,
+            "maxBackoffPeriod": "10 mins",
+            "name": "E11 Merge",
+            "penaltyDuration": "30 sec",
+            "position": {
+              "x": 0.0,
+              "y": 1400.0
+            },
+            "properties": {
+              "Maximum number of Bins": "5",
+              "Merge Format": "Binary Concatenation",
+              "Merge Strategy": "Defragment"
+            },
+            "propertyDescriptors": {},
+            "retriedRelationships": [],
+            "retryCount": 10,
+            "runDurationMillis": 0,
+            "scheduledState": "ENABLED",
+            "schedulingPeriod": "0 sec",
+            "schedulingStrategy": "TIMER_DRIVEN",
+            "style": {},
+            "type": "org.apache.nifi.processors.standard.MergeContent",
+            "yieldDuration": "1 sec"
+          }
+        ],
+        "remoteProcessGroups": [],
+        "scheduledState": null,
+        "statelessFlowTimeout": null,
+        "versionedFlowCoordinates": null
+      }
+    ],
+    "processors": [],
+    "remoteProcessGroups": [],
+    "scheduledState": null,
+    "statelessFlowTimeout": null,
+    "versionedFlowCoordinates": null
+  },
+  "flowEncodingVersion": "1.0",
+  "latest": false,
+  "parameterContexts": {
+    "cdfx-edge": {
+      "componentType": "PARAMETER_CONTEXT",
+      "description": "Edge tests: E4 changes tag in place.",
+      "identifier": "da826a53-a3cf-5261-94b9-05eba08559a6",
+      "inheritedParameterContexts": [],
+      "instanceIdentifier": null,
+      "name": "cdfx-edge",
+      "parameters": [
+        {
+          "description": "",
+          "name": "tag",
+          "provided": false,
+          "sensitive": false,
+          "value": "v1"
+        }
+      ]
+    }
+  },
+  "parameterProviders": {}
+}
