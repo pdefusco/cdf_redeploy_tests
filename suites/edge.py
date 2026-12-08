@@ -114,6 +114,15 @@ is lost or duplicated.
         gives each swap's state and the version the flow ran after it.
         The next trial's load swap tells whether an ONLY_RESTART swap
         that applied cleared the stale version.
+        Seen live: all three swaps failed the same way, BAD_HEALTH
+        FAILED_TO_CHANGE_FLOW_VERSION, each with NiFi's refusal for
+        removing exp-staged's connection while it holds data. E9-fix keeps
+        every identifier, so that refusal can only come from E9-refused:
+        the second swap (60 s after the first failed) and the resend both
+        tried the refused version again. The flow stayed on load, all N
+        were kept, and each attempt restarted EXP Broken (exp-held 1 -> 4).
+        So with ONLY_RESTART the stale version does not get installed; it
+        blocks every later swap, and the resend does not get past it.
 
     E8  a scale-up during the redeploy: the deployment is asked for 3 nodes
         and the swap sent 5 s later. The batch is made on the primary node
