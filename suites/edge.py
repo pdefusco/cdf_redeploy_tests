@@ -131,7 +131,9 @@ is lost or duplicated.
         the failed one. A restart-deployment did not clear it either: the
         deployment was back at GOOD_HEALTH in ~2.5 min, the deployed flow
         still at FAILED_TO_CHANGE_FLOW_VERSION on load, all N kept (exp-held
-        4 -> 5, as in T8).
+        4 -> 5, as in T8). A retry-change-flow-version with ONLY_RESTART
+        was logged as "Change Flow Version Initiated", like a change, and
+        failed 6 s later with the same refusal; all N kept.
 
     E8  a scale-up during the redeploy: the deployment is asked for 3 nodes
         and the swap sent 5 s later. The batch is made on the primary node
