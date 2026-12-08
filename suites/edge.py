@@ -133,7 +133,11 @@ is lost or duplicated.
         still at FAILED_TO_CHANGE_FLOW_VERSION on load, all N kept (exp-held
         4 -> 5, as in T8). A retry-change-flow-version with ONLY_RESTART
         was logged as "Change Flow Version Initiated", like a change, and
-        failed 6 s later with the same refusal; all N kept.
+        failed 6 s later with the same refusal; all N kept. A retry with
+        STOP_AND_EMPTY_QUEUES then installed E9-refused in 21 s, GOOD_HEALTH
+        "Change flow version is complete.", with the queues emptied and
+        exp-staged gone: just what the stale STOP_AND_EMPTY_QUEUES load swaps
+        did. That was the only way out found, and it costs the queued data.
 
     E8  a scale-up during the redeploy: the deployment is asked for 3 nodes
         and the swap sent 5 s later. The batch is made on the primary node
