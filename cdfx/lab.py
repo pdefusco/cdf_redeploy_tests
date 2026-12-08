@@ -1244,10 +1244,17 @@ def verdict(record: dict) -> str:
     redeploy = record.get("redeploy") or {}
 
     # The batch was meant to leave: what counts is how much was still in
-    # the flow when CDF answered.
+    # the flow when CDF answered, and that it then left at the flow's own
+    # pace: a queue emptied by a delete drops in one step.
     if record.get("drains"):
         totals = queued_totals(redeploy.get("during"))
-        counted = f"{totals[-1] if totals else 'unknown'} of {n} still queued at the last reading before CDF answered"
+        counted = (f"{totals[-1]} of {n} still queued at the last reading before CDF answered" if totals
+                   else "no reading while CDF worked")
+        after = queued_totals(record.get("after"))
+
+        if len(after) > 1:
+            drop = max(a - b for a, b in zip(after, after[1:]))
+            counted += f"; afterwards {after[0]} -> {after[-1]} queued, at most {drop} fewer from one reading to the next"
 
     # How long CDF took against the wait it was given is the point of a
     # STOP_AND_PROCESS_DATA trial.

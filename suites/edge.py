@@ -157,8 +157,22 @@ is lost or duplicated.
         waits tell drained from deleted: e13-staged should fall at Slow's
         pace, N per 10 min, down to 0 before the retry completes. The
         verdict gives what was queued when the retry went out and at the
-        last reading before CDF answered. The next trial's load swap tells
-        whether a retry that applied clears the stale state.
+        last reading before CDF answered, and how the queues fell after.
+        Seen live (2026-12-07): the load swap applied the version it asked
+        for (v.39), so the STOP_AND_EMPTY_QUEUES retry that unstuck E12
+        cleared the stale state. The swap to the fix (v.40), sent with 882
+        queued, was refused as expected. The retry went out 60 s later
+        and failed after 37 s without using its 15 min: BAD_HEALTH
+        FAILED_TO_PREPARE_FOR_CHANGE_FLOW_VERSION, "NiFi still has 699
+        queued flow file(s) ... but the flow is stopped and cannot process
+        the queues", and "will not be retried". The queues say the flow was
+        not stopped: e13-staged fell 803 -> 303 from 18:16 to 18:21 PST, at
+        Slow's 100 a minute, and the total 882 -> 582, at Out's 60 a minute,
+        right through the refusal and the retry. It then went on at 60 a
+        minute to 0 at 18:31, so the batch left through Out and nothing was
+        deleted. The flow was left on v.39, BAD_HEALTH, with nothing queued.
+        What CDF counts as stopped is not known (the source, a cron batch,
+        had already fired; Slow and Out kept running).
 
     E8  a scale-up during the redeploy: the deployment is asked for 3 nodes
         and the swap sent 5 s later. The batch is made on the primary node

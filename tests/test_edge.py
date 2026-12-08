@@ -854,8 +854,7 @@ def test_the_verdict_says_when_no_retry_went_out():
               "redeploy": {"first": {"result": {}, "facts": APPLIED}, "during": []}}
 
     assert lab.verdict(record) == ("swap (E13-refused, ONLY_RESTART_AFFECTED_COMPONENTS): GOOD_HEALTH, the flow runs "
-                                   "E13-refused; no retry sent; unknown of 1000 still queued at the last reading "
-                                   "before CDF answered")
+                                   "E13-refused; no retry sent; no reading while CDF worked")
 
 
 def test_queued_totals_skip_readings_short_of_a_count_and_connections_that_never_had_one():
@@ -867,3 +866,21 @@ def test_queued_totals_skip_readings_short_of_a_count_and_connections_that_never
 
     assert lab.queued_totals(readings) == [42]
     assert lab.queued_totals(readings[:2]) == [640] and lab.queued_totals(readings[:1]) == []
+
+
+def test_a_drain_verdict_shows_the_queue_leaving_at_the_flows_pace_afterwards():
+    # E13 live: the retry failed in 37 s, before a fresh sample, and the
+    # batch then left through E13 Out at 60 a minute.
+    def reading(staged, out):
+        return {"connections": {"e13-staged": {"queued_count": staged}, "e13-out": {"queued_count": out}}}
+
+    record = {"live": True, "n": 1000, "drains": True, "redeploy": {"during": [reading(None, None)]},
+              "after": [reading(None, None), reading(303.0, 279.0), reading(204.0, 318.0), reading(104.0, 358.0),
+                        reading(4.0, 398.0), reading(0.0, 342.0), reading(0.0, 282.0)]}
+
+    assert ("no reading while CDF worked; afterwards 582 -> 282 queued, at most 60 fewer from one reading "
+            "to the next") in lab.verdict(record)
+
+    # A delete shows as one big step.
+    record["after"].append(reading(0.0, 0.0))
+    assert "afterwards 582 -> 0 queued, at most 282 fewer" in lab.verdict(record)
