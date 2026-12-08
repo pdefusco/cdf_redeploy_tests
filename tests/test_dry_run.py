@@ -45,7 +45,8 @@ def test_only_the_last_trial_destroys_the_deployment(suite):
 def test_the_wait_is_only_set_with_stop_and_process_data(suite):
     for spec in suite.TRIALS.values():
         if spec.wait_minutes is not None:
-            assert spec.strategy == "STOP_AND_PROCESS_DATA"
+            # The swap's wait, or the retry's.
+            assert "STOP_AND_PROCESS_DATA" in (spec.strategy, spec.retry)
 
 
 @pytest.mark.parametrize("suite", SUITES, ids=lambda s: s.SUITE)

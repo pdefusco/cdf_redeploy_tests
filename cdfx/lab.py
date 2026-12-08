@@ -56,7 +56,7 @@ class Trial:
     strategy: str | None        # change-flow-version strategy, for "change" and "scale"
     fix: str | None             # the suite's variant to redeploy, if any
     question: str = ""          # what the trial answers, for TESTS.md
-    wait_minutes: int | None = None   # STOP_AND_PROCESS_DATA only; STOP_WAIT_MINUTES if unset
+    wait_minutes: int | None = None   # STOP_AND_PROCESS_DATA only (the swap's, or the retry's); STOP_WAIT_MINUTES if unset
     last: bool = False          # destroys the deployment, so it must run last
     load: str = "load"          # the suite's variant the batch is loaded into
     race_seconds: int | None = None   # send the redeploy this long before the batch fires, not after it lands
@@ -69,6 +69,7 @@ class Trial:
     until_empty: str | None = None    # after the redeploy, read until this connection is empty too
     deadline_minutes: int | None = None   # how long to wait for the swap's outcome; DEPLOY_DEADLINE if unset
     drains: bool = False        # the batch leaves the flow, so count what is still queued, not against n
+    retry: str | None = None    # "change": if the swap fails, retry it with this strategy gap_seconds after
 
 
 def log(message: str = "") -> None:
@@ -585,6 +586,56 @@ class Lab:
 
         return outcome
 
+    def change_retry(self, flow_version: str, strategy: str, retry_strategy: str, gap_seconds: float,
+                     wait_minutes: int | None = None, watch: list | None = None) -> dict:
+        """
+        Swap to `flow_version` and wait for its outcome; if the flow does
+        not end on it, retry the swap `gap_seconds` later with
+        `retry_strategy` and wait again. A retry names no version: CDF
+        retries the one that failed. After a refused ONLY_RESTART swap,
+        every later swap re-sent the refused version (E12), so a retry is
+        the way out to test.
+        """
+
+        one = self.change_version(flow_version, strategy, watch=watch)
+        outcome = {"first": one, "result": one["result"], "facts": one["facts"],
+                   "events": one.get("events") or [], "during": one.get("during") or [],
+                   "started": one["started"], "finished": one["finished"]}
+
+        if self.live and ("error" in one["result"] or one["facts"].get("flow_version_crn") == flow_version):
+            return outcome
+
+        self.sleep(gap_seconds)
+        started = self.now()
+        wait = ["--wait-for-flow-to-stop-in-minutes", wait_minutes or STOP_WAIT_MINUTES] \
+            if retry_strategy == "STOP_AND_PROCESS_DATA" else []
+        # No --ignore-deployment-inbound-configuration-checks: the retry
+        # command has no such option.
+        result = self.write("df", ["retry-change-flow-version-in-deployment",
+                                   "--service-crn", config.SERVICE_CRN or "<service-crn>",
+                                   "--deployment-crn", self.deployment,
+                                   "--deployed-flow-crn", self.deployed_flow,
+                                   "--strategy", retry_strategy, *wait],
+                            f"retry the version change ({retry_strategy})")
+
+        if not self.live:
+            two = {"result": result, "facts": {"state": "DRY_RUN", "flow_version_crn": flow_version},
+                   "started": started, "finished": started}
+
+        elif "error" in result:
+            two = {"result": result, "facts": self.flow_facts(), "started": started, "finished": self.now()}
+
+        else:
+            log("  [wait] for the retry")
+            facts, events, during = self._wait_for_change(started, watch or [])
+            log(f"  [wait] {facts.get('state')} {facts.get('detailed_state') or ''} {facts.get('message') or ''}".rstrip())
+            two = {"result": result, "facts": facts, "events": events, "during": during,
+                   "started": started, "finished": self.now()}
+
+        return dict(outcome, retry=two, result=two["result"], facts=two["facts"],
+                    events=outcome["events"] + (two.get("events") or []),
+                    during=outcome["during"] + (two.get("during") or []), finished=two["finished"])
+
     def _refuse_half_applied(self) -> None:
         facts = self.flow_facts()
 
@@ -890,7 +941,7 @@ def run_trial(lab: Lab, trial: str, n: int, lead: float, settle: float) -> dict:
     stamp = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime()) if lab.live else "dry-run"
     record = {"suite": suite.SUITE, "trial": trial, "mechanism": spec.mechanism, "strategy": spec.strategy,
               "fix": spec.fix, "wait_minutes": spec.wait_minutes, "load": spec.load, "n": n, "started": stamp,
-              "then": spec.then, "then_waits": spec.then_waits, "race_seconds": spec.race_seconds, "scale_to": spec.scale_to, "drains": spec.drains,
+              "then": spec.then, "then_waits": spec.then_waits, "race_seconds": spec.race_seconds, "scale_to": spec.scale_to, "drains": spec.drains, "retry": spec.retry,
               "live": lab.live, "environment": config.ENV_LABEL, "nifi_version": config.NIFI_VERSION}
     log(f"\n=== {suite.SUITE} {trial}: {spec.mechanism} {spec.strategy or ''} {spec.fix or ''} ===")
 
@@ -995,7 +1046,11 @@ def run_trial(lab: Lab, trial: str, n: int, lead: float, settle: float) -> dict:
         lab.sleep(max(0.0, due - lab.now()))
         record["sent_before_fire"] = round(fire - lab.now(), 1)
 
-    if spec.mechanism == "change" and spec.then and spec.then_waits:
+    if spec.mechanism == "change" and spec.retry:
+        outcome = lab.change_retry(fix_version, spec.strategy, spec.retry, spec.gap_seconds, spec.wait_minutes,
+                                   watch=watch)
+
+    elif spec.mechanism == "change" and spec.then and spec.then_waits:
         outcome = lab.change_then(fix_version, then_version, spec.strategy, spec.gap_seconds, watch=watch)
 
     elif spec.mechanism == "change" and spec.then:
@@ -1053,6 +1108,10 @@ def run_trial(lab: Lab, trial: str, n: int, lead: float, settle: float) -> dict:
                                for which in ("first", "second", "resend") if outcome.get(which)}
         # What runs now: the resend's version, if the second swap needed one.
         facts = (outcome.get("resend") or outcome)["facts"]
+
+    if spec.retry:
+        record["retry_runs"] = {which: variant_of(outcome[which].get("facts") or {})
+                                for which in ("first", "retry") if outcome.get(which)}
 
     # 4. Read what is left.
     connections = (lab.running_connections(facts) if lab.live
@@ -1119,6 +1178,21 @@ def tallies(names, before: list, after: list) -> dict:
     return {c: [count(first, c), count(last, c)] for c in names if c in first or c in last}
 
 
+def queued_totals(readings: list) -> list:
+    """
+    The total queued at each reading taken while CDF worked, from the
+    readings that have a count for every connection that ever had one: a
+    connection the redeploy adds has none until it applies, and a reading
+    before the first fresh sample has none at all.
+    """
+
+    readings = [r.get("connections") or {} for r in readings or []]
+    known = {c for r in readings for c, v in r.items() if (v or {}).get("queued_count") is not None}
+
+    return [round(sum(r[c]["queued_count"] for c in known)) for r in readings
+            if known and all((r.get(c) or {}).get("queued_count") is not None for c in known)]
+
+
 def count_text(total, n: int) -> str:
     if total is None:
         return "not counted (no fresh KPI sample)"
@@ -1172,10 +1246,8 @@ def verdict(record: dict) -> str:
     # The batch was meant to leave: what counts is how much was still in
     # the flow when CDF answered.
     if record.get("drains"):
-        counts = [[c.get("queued_count") for c in r["connections"].values()]
-                  for r in redeploy.get("during") or [] if r.get("connections")]
-        counts = [c for c in counts if c and None not in c]
-        counted = f"{round(sum(counts[-1])) if counts else 'unknown'} of {n} still queued at the last reading before CDF answered"
+        totals = queued_totals(redeploy.get("during"))
+        counted = f"{totals[-1] if totals else 'unknown'} of {n} still queued at the last reading before CDF answered"
 
     # How long CDF took against the wait it was given is the point of a
     # STOP_AND_PROCESS_DATA trial.
@@ -1192,6 +1264,32 @@ def verdict(record: dict) -> str:
 
     for connection, counts in (record.get("tallies") or {}).items():
         counted += f"; {connection} {' -> '.join('?' if c is None else str(c) for c in counts)}"
+
+    # The swap, then the retry: whether the retry got the flow onto the
+    # fix, how long CDF took, and (for a batch that leaves) how much was
+    # queued when the retry went out, so the drain shows against the end.
+    if record.get("retry"):
+        runs, fix = record.get("retry_runs") or {}, record.get("fix")
+        swaps = [f"swap ({fix}, {record.get('strategy')}): {swap_text(redeploy['first'], runs.get('first'), fix)}"]
+        retry = redeploy.get("retry")
+
+        if not retry:
+            swaps.append("no retry sent")
+            return "; ".join(swaps + [counted])
+
+        how = record["retry"] + (f", wait {record.get('wait_minutes') or STOP_WAIT_MINUTES} min"
+                                 if record["retry"] == "STOP_AND_PROCESS_DATA" else "")
+        text = f"retry ({how}): {swap_text(retry, runs.get('retry'), fix)}"
+
+        if None not in (retry.get("started"), retry.get("finished")):
+            text += f", took {(retry['finished'] - retry['started']) / 60:.1f} min"
+
+        totals = queued_totals(retry.get("during"))
+
+        if record.get("drains") and totals:
+            text += f"; {totals[0]} of {n} queued at the first reading after it went out"
+
+        return "; ".join(swaps + [text, counted])
 
     # Each swap in turn, since the second's version is the question.
     if record.get("then_waits"):

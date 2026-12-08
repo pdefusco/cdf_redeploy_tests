@@ -308,8 +308,12 @@ def command_report(args) -> int:
             runs = found.get(suite.SUITE, {}).get(trial, [])
             how = spec.mechanism + (f" {spec.strategy}" if spec.strategy else "")
 
-            if spec.wait_minutes:
+            if spec.wait_minutes and not spec.retry:
                 how += f" (wait {spec.wait_minutes} min)"
+
+            if spec.retry:
+                how += f", retried with {spec.retry}" + (f" (wait {spec.wait_minutes} min)" if spec.wait_minutes else "") \
+                       + f" {spec.gap_seconds} s after it fails"
 
             if spec.then and spec.then_waits:
                 how += f", then {spec.then} {spec.gap_seconds} s after the first's outcome"

@@ -260,6 +260,36 @@ def test_e11_wants_an_even_n():
         build("E11-load", 999)
 
 
+def test_e13_refused_fix_removes_the_queue_that_holds_the_batch():
+    d = diff("E13")
+
+    assert d["removed"] == ["connection e13-staged -> E13 Slow"]
+    assert d["added"] == ["connection e13-staged-v2 -> E13 Slow"]
+
+
+def test_e13_can_empty_so_stop_and_process_data_can_finish():
+    # Every processor the batch reaches runs, and the last one drops it.
+    for variant in ("E13-load", "E13-refused"):
+        lane = {name: p for name, p in processors_of(variant).items() if name.startswith("E13")}
+
+        assert {name: p["scheduledState"] for name, p in lane.items()} == dict.fromkeys(lane, "ENABLED")
+        assert lane["E13 Out"]["autoTerminatedRelationships"] == ["success"]
+        assert incoming(variant, "EXP Park") == []
+
+    n = edge.DEFAULT_N
+    assert 0.9 * edge.SEND_SECONDS <= n * seconds(processor("E13-load", "E13 Slow")["schedulingPeriod"]) \
+        <= edge.SEND_SECONDS
+
+
+def test_e13_retries_with_a_drain_that_outlasts_the_batch():
+    spec = edge.TRIALS["E13"]
+
+    assert (spec.strategy, spec.retry, spec.fix, spec.load) == (edge.ONLY, "STOP_AND_PROCESS_DATA", "E13-refused",
+                                                                "E13-load")
+    assert spec.drains and spec.gap_seconds == 60
+    assert spec.wait_minutes * 60 > edge.SEND_SECONDS
+
+
 @pytest.mark.parametrize("properties, expected", [
     ({"Routing Strategy": "Route to Property name", "x": "${a}", "w": "${b}"}, ("w", "x", "unmatched")),
     ({"x": "${a}"}, ("x", "unmatched")),
@@ -705,3 +735,135 @@ def test_an_api_rejection_does_not_send_anyone_to_check_keys():
     from cdfx.cdp.client import hint_for
 
     assert "keys" not in hint_for(REJECTED, 255).lower() and "CDP_ACCESS_KEY_ID" not in hint_for(REJECTED, 255)
+
+
+# ---------------------------------------------------------------------
+# A refused swap, then a retry (E13)
+# ---------------------------------------------------------------------
+
+
+def scripted_retry(the_lab, monkeypatch, first="refused"):
+    """
+    change_version on `the_lab` answered as E12 was: the refused fix fails
+    after 100 s and the flow stays on the load version (or, with `first`,
+    "applied" or "rejected"). Every other write is recorded and taken; a
+    retry applies the version that failed after 400 s, the queue going
+    down while CDF waits.
+    """
+
+    sent, writes = [], []
+
+    def change_version(version, strategy, wait_minutes=None, watch=None, **_):
+        sent.append((the_lab.now(), version, strategy))
+        the_lab.sleep(100)
+
+        if version != "<E13-refused>":
+            result, facts = {}, dict(APPLIED, flow_version_crn=version)
+        elif first == "applied":
+            result, facts = {}, dict(APPLIED, flow_version_crn=version)
+        elif first == "rejected":
+            result, facts = {"error": "The CDP CLI returned an error.", "stderr": BUSY}, {"flow_version_crn": "<E13-load>"}
+        else:
+            result, facts = {}, dict(REFUSED, flow_version_crn="<E13-load>")
+
+        return {"result": result, "facts": facts, "started": sent[-1][0], "finished": the_lab.now()}
+
+    def write(plane, args, what):
+        writes.append((the_lab.now(), plane, [str(a) for a in args]))
+        return {"crn": "<flow>"}
+
+    def wait_for_change(started, watch, **_):
+        # The first reading comes before a fresh sample, and the fix's new
+        # connection has no count until it applies.
+        during = [{"at": the_lab.now() + 60 * i,
+                   "connections": {"e13-staged": {"queued_count": q}, "e13-staged-v2": {"queued_count": None}}}
+                  for i, q in enumerate((None, 340, 40))]
+        the_lab.sleep(400)
+
+        return (dict(APPLIED, flow_version_crn="<E13-refused>"),
+                ["Change Flow Version Initiated", "Change Flow Version Completed"], during)
+
+    monkeypatch.setattr(the_lab, "change_version", change_version)
+    monkeypatch.setattr(the_lab, "write", write)
+    monkeypatch.setattr(the_lab, "_wait_for_change", wait_for_change)
+
+    return sent, writes
+
+
+@pytest.mark.parametrize("strategy, wait", [("STOP_AND_PROCESS_DATA", ["--wait-for-flow-to-stop-in-minutes", "15"]),
+                                            ("STOP_AND_EMPTY_QUEUES", [])])
+def test_a_refused_swap_is_retried_with_the_retry_strategy_after_the_gap(two_swaps, monkeypatch, strategy, wait):
+    the_lab = two_swaps()
+    sent, writes = scripted_retry(the_lab, monkeypatch)
+    outcome = the_lab.change_retry("<E13-refused>", ONLY, strategy, 60, 15)
+    (swapped, _, _), = sent
+    (retried, plane, args), = writes
+
+    # The swap took 100 s to fail; the retry went out 60 s after that.
+    assert retried - swapped == 160 and plane == "df"
+    assert args[0] == "retry-change-flow-version-in-deployment"
+    assert args[args.index("--deployed-flow-crn") + 1] == "<flow>"
+    # It names no version, and the inbound check flag is not one of its options.
+    assert "--flow-version-crn" not in args and "--ignore-deployment-inbound-configuration-checks" not in args
+    assert args[args.index("--strategy"):] == ["--strategy", strategy] + wait
+    assert outcome["first"]["facts"]["flow_version_crn"] == "<E13-load>"
+    assert outcome["facts"]["flow_version_crn"] == outcome["retry"]["facts"]["flow_version_crn"] == "<E13-refused>"
+    assert outcome["finished"] == the_lab.now() and len(outcome["during"]) == 3
+
+
+@pytest.mark.parametrize("first", ["applied", "rejected"])
+def test_a_swap_that_applied_or_that_the_api_rejected_is_not_retried(two_swaps, monkeypatch, first):
+    the_lab = two_swaps()
+    _, writes = scripted_retry(the_lab, monkeypatch, first)
+    outcome = the_lab.change_retry("<E13-refused>", ONLY, "STOP_AND_PROCESS_DATA", 60, 15)
+
+    assert writes == [] and "retry" not in outcome
+
+
+def test_e13_records_the_version_after_the_swap_and_the_retry(two_swaps, monkeypatch):
+    the_lab = two_swaps()
+    read = []
+
+    def import_version(path, variant, *a):
+        the_lab.state["versions"][f"<{variant}>"] = {"variant": variant}
+        return f"<{variant}>"
+
+    monkeypatch.setattr(the_lab, "import_version", import_version)
+    monkeypatch.setattr(the_lab, "ensure_kpis", lambda connections: None)
+    monkeypatch.setattr(the_lab, "evidence", lambda: {})
+    monkeypatch.setattr(the_lab, "running_connections", lambda facts: read.append(facts["flow_version_crn"]) or [])
+    monkeypatch.setattr(the_lab, "settle", lambda connections, since, minutes, until=None, empty=None, hold=True:
+                        [{"total": 0 if until and until(0) else 1000, "connections": {}}])
+    scripted_retry(the_lab, monkeypatch)
+    record = lab.run_trial(the_lab, "E13", 1000, lead=12, settle=12)
+
+    assert record["retry"] == "STOP_AND_PROCESS_DATA"
+    assert record["retry_runs"] == {"first": "E13-load", "retry": "E13-refused"}
+    assert record["runs"] == "E13-refused" and record["applied"]
+    assert read == ["<E13-refused>"]
+    assert record["verdict"] == (
+        "swap (E13-refused, ONLY_RESTART_AFFECTED_COMPONENTS): BAD_HEALTH FAILED_TO_CHANGE_FLOW_VERSION, the flow "
+        "runs E13-load; retry (STOP_AND_PROCESS_DATA, wait 15 min): GOOD_HEALTH, the flow runs E13-refused, took "
+        "6.7 min; 340 of 1000 queued at the first reading after it went out; 40 of 1000 still queued at the last reading before CDF "
+        "answered")
+
+
+def test_the_verdict_says_when_no_retry_went_out():
+    record = {"live": True, "n": 1000, "applied": True, "fix": "E13-refused", "strategy": ONLY,
+              "retry": "STOP_AND_PROCESS_DATA", "drains": True, "retry_runs": {"first": "E13-refused"},
+              "redeploy": {"first": {"result": {}, "facts": APPLIED}, "during": []}}
+
+    assert lab.verdict(record) == ("swap (E13-refused, ONLY_RESTART_AFFECTED_COMPONENTS): GOOD_HEALTH, the flow runs "
+                                   "E13-refused; no retry sent; unknown of 1000 still queued at the last reading "
+                                   "before CDF answered")
+
+
+def test_queued_totals_skip_readings_short_of_a_count_and_connections_that_never_had_one():
+    readings = [{"connections": {"a": {"queued_count": None}, "b": {"queued_count": None}}},
+                {"connections": {"a": {"queued_count": 640.0}, "b": {"queued_count": None}, "c": {}}},
+                {"error": "timed out"},
+                {"connections": {"a": {"queued_count": None}, "b": {"queued_count": 3.0}}},
+                {"connections": {"a": {"queued_count": 40.0}, "b": {"queued_count": 2.0}}}]
+
+    assert lab.queued_totals(readings) == [42]
+    assert lab.queued_totals(readings[:2]) == [640] and lab.queued_totals(readings[:1]) == []

@@ -138,6 +138,27 @@ is lost or duplicated.
         "Change flow version is complete.", with the queues emptied and
         exp-staged gone: just what the stale STOP_AND_EMPTY_QUEUES load swaps
         did. That was the only way out found, and it costs the queued data.
+    E13 a way out of E12's stuck state that keeps the data, through the
+        DataFlow API alone. In E12 the one way out found was a retry with
+        STOP_AND_EMPTY_QUEUES, which deletes what is queued. E13 retries
+        with STOP_AND_PROCESS_DATA instead: CDF stops the source, waits for
+        the flow to empty, then swaps. That only works if the flow can
+        empty (a queue into a disabled processor never does: W1, W2), so
+        here the batch leaves the flow:
+          Source -[e13-staged]-> Slow -[e13-out]-> Out (enabled, drops what it gets)
+        Slow moves N in SEND_SECONDS. The fix gives e13-staged a new
+        identifier, so NiFi refuses the ONLY_RESTART swap while it holds
+        data, as in E12. 60 s after CDF logs the failure, the harness sends
+        retry-change-flow-version-in-deployment (it names no version: CDF
+        retries the one that failed) with STOP_AND_PROCESS_DATA, wait 15
+        min. If it applies, the flow runs the fix, and the batch went out
+        through Out rather than being deleted. Nothing counts what Out got
+        (a held count would block the drain), so the readings while CDF
+        waits tell drained from deleted: e13-staged should fall at Slow's
+        pace, N per 10 min, down to 0 before the retry completes. The
+        verdict gives what was queued when the retry went out and at the
+        last reading before CDF answered. The next trial's load swap tells
+        whether a retry that applied clears the stale state.
 
     E8  a scale-up during the redeploy: the deployment is asked for 3 nodes
         and the swap sent 5 s later. The batch is made on the primary node
@@ -302,6 +323,11 @@ TRIALS = {
                  "ONLY_RESTART_AFFECTED_COMPONENTS: does the second install the version asked for, or the refused "
                  "one (as every STOP_AND_EMPTY_QUEUES swap after a failure did)?",
                  then="E9-fix", then_waits=True, gap_seconds=60),
+    "E13": Trial("change", ONLY, "E13-refused",
+                 "A swap NiFi refuses (ONLY_RESTART_AFFECTED_COMPONENTS), which leaves the flow stuck as in E12; "
+                 "then, through the API, a retry with STOP_AND_PROCESS_DATA on a flow that can empty: does it drain "
+                 "the flow and apply, with nothing deleted?",
+                 load="E13-load", drains=True, retry="STOP_AND_PROCESS_DATA", wait_minutes=15, gap_seconds=60),
     "E8": Trial("scale", ONLY, "E8-fix",
                 "Scale 1 -> 3 nodes, swap 5 s later, then back to 1 node: are FlowFiles on the new nodes kept "
                 "through the swap and through the scale-down?",
@@ -327,9 +353,9 @@ TRIALS = {
 }
 
 LOADS = ("load", "E1-load", "E2-load", "E6-load", "E5-load", "E4-load", "E3-load", "E3-load-long", "E7-load", "E8-load",
-         "E10-load", "E11-load")
+         "E10-load", "E11-load", "E13-load")
 FIXES = ("E1-fix", "E2-fix", "E6-fix", "E5-fix", "E5-renamed", "E3-fix", "E7-fix", "E8-fix",
-         "E9-fix", "E9-fix-b", "E9-refused", "E10-fix", "E11-fix", "E11-fix-merge")
+         "E9-fix", "E9-fix-b", "E9-refused", "E10-fix", "E11-fix", "E11-fix-merge", "E13-refused")
 
 DEFAULT_N = 1000
 MAX_N = 9999
@@ -525,8 +551,18 @@ def merge(pg: ProcessGroup, variant: str, fire: float, n: int) -> None:
     pg.connect("merge", "park", ["failure"], "e11-failed")
 
 
+def drain(pg: ProcessGroup, variant: str, fire: float, n: int) -> None:
+    generator(pg, "E13 Source", period=cron_at(fire), batch=n, strategy="CRON_DRIVEN")
+    stage(pg, "slow", "E13 Slow", period=spread(n))
+    # Enabled, so the batch leaves and STOP_AND_PROCESS_DATA can see 0.
+    sink(pg, "out", "E13 Out")
+    pg.connect("gen", "slow", ["success"], "e13-staged-v2" if variant == "E13-refused" else "e13-staged")
+    pg.connect("slow", "out", ["success"], "e13-out")
+
+
 LANES = {"E1": back_pressure, "E2": push, "E6": push, "E5": listing, "E4": parameters, "E3": stuck,
-         "E7": race, "E8": scaling, "E9": plain, "E10": diamond, "E11": merge}
+         "E7": race, "E8": scaling, "E9": plain, "E10": diamond, "E11": merge,
+         "E13": drain}
 
 
 def build(variant: str, fire: float, n: int) -> dict:

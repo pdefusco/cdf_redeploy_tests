@@ -33,6 +33,7 @@ def writes():
 
 def test_the_harness_writes_were_found():
     assert ("df", "create-deployment") in writes() and ("dfworkload", "restart-deployment") in writes()
+    assert ("df", "retry-change-flow-version-in-deployment") in writes()
 
 
 @pytest.mark.skipif(not os.path.exists(CDP), reason="the CDP CLI is not installed next to this python")
