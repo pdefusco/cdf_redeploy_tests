@@ -61,6 +61,7 @@ class Trial:
     load: str = "load"          # the suite's variant the batch is loaded into
     race_seconds: int | None = None   # send the redeploy this long before the batch fires, not after it lands
     then: str | None = None     # a second fix, swapped in gap_seconds after the first without waiting
+    then_waits: bool = False    # "then": send it gap_seconds after CDF logs the first swap's outcome
     gap_seconds: int = 5        # between the two swaps ("then"), or the scale and the swap ("scale")
     parameters: dict | None = None    # "parameters": {group: {name: value}}; each run makes the values unique
     scale_to: int | None = None # "scale": the node count asked for just before the swap
@@ -551,6 +552,39 @@ class Lab:
         return dict(swaps, result=second_result, facts=facts, events=events, during=during,
                     started=started, finished=self.now())
 
+    def change_then(self, first: str, second: str, strategy: str, gap_seconds: float,
+                    watch: list | None = None) -> dict:
+        """
+        Swap to `first` and wait for its outcome, then `gap_seconds` later
+        swap to `second` and wait again. After a failed swap, CDF's next one
+        applied the failed version and reported it complete (the stale
+        version, 7 of 7 times), so if the second swap ends on any version
+        but `second`, it is sent once more ("resend").
+        """
+
+        one = self.change_version(first, strategy, watch=watch)
+        self.sleep(gap_seconds)
+        two = self.change_version(second, strategy, watch=watch)
+        outcome = {"first": one, "second": two, "result": two["result"], "facts": two["facts"],
+                   "events": (one.get("events") or []) + (two.get("events") or []),
+                   "during": (one.get("during") or []) + (two.get("during") or []),
+                   "started": one["started"], "finished": two["finished"]}
+
+        if not self.live or "error" in two["result"] or two["facts"].get("flow_version_crn") == second:
+            return outcome
+
+        # A resend into a half-applied change would stop the harness and lose the record.
+        if is_half_applied(self.flow_facts()):
+            log("  [then] the second swap is half-applied; not sending it again")
+            return outcome
+
+        log("  [then] the second swap did not apply; sending it again")
+        outcome["resend"] = self.change_version(second, strategy, watch=watch)
+        outcome["during"] += outcome["resend"].get("during") or []
+        outcome["finished"] = outcome["resend"]["finished"]
+
+        return outcome
+
     def _refuse_half_applied(self) -> None:
         facts = self.flow_facts()
 
@@ -856,7 +890,7 @@ def run_trial(lab: Lab, trial: str, n: int, lead: float, settle: float) -> dict:
     stamp = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime()) if lab.live else "dry-run"
     record = {"suite": suite.SUITE, "trial": trial, "mechanism": spec.mechanism, "strategy": spec.strategy,
               "fix": spec.fix, "wait_minutes": spec.wait_minutes, "load": spec.load, "n": n, "started": stamp,
-              "then": spec.then, "race_seconds": spec.race_seconds, "scale_to": spec.scale_to, "drains": spec.drains,
+              "then": spec.then, "then_waits": spec.then_waits, "race_seconds": spec.race_seconds, "scale_to": spec.scale_to, "drains": spec.drains,
               "live": lab.live, "environment": config.ENV_LABEL, "nifi_version": config.NIFI_VERSION}
     log(f"\n=== {suite.SUITE} {trial}: {spec.mechanism} {spec.strategy or ''} {spec.fix or ''} ===")
 
@@ -961,7 +995,10 @@ def run_trial(lab: Lab, trial: str, n: int, lead: float, settle: float) -> dict:
         lab.sleep(max(0.0, due - lab.now()))
         record["sent_before_fire"] = round(fire - lab.now(), 1)
 
-    if spec.mechanism == "change" and spec.then:
+    if spec.mechanism == "change" and spec.then and spec.then_waits:
+        outcome = lab.change_then(fix_version, then_version, spec.strategy, spec.gap_seconds, watch=watch)
+
+    elif spec.mechanism == "change" and spec.then:
         outcome = lab.change_twice(fix_version, then_version, spec.strategy, spec.gap_seconds, watch=watch)
 
     elif spec.mechanism == "change":
@@ -1006,7 +1043,16 @@ def run_trial(lab: Lab, trial: str, n: int, lead: float, settle: float) -> dict:
     facts = outcome["facts"]
     record["applied"] = ((facts.get("flow_version_crn") == (then_version or fix_version)) if spec.fix
                          else "error" not in (outcome.get("result") or {}))
-    record["runs"] = (lab.state["versions"].get(facts.get("flow_version_crn")) or {}).get("variant")
+    def variant_of(facts: dict) -> str | None:
+        return (lab.state["versions"].get(facts.get("flow_version_crn")) or {}).get("variant")
+
+    record["runs"] = variant_of(facts)
+
+    if spec.then_waits:
+        record["then_runs"] = {which: variant_of(outcome[which].get("facts") or {})
+                               for which in ("first", "second", "resend") if outcome.get(which)}
+        # What runs now: the resend's version, if the second swap needed one.
+        facts = (outcome.get("resend") or outcome)["facts"]
 
     # 4. Read what is left.
     connections = (lab.running_connections(facts) if lab.live
@@ -1096,6 +1142,25 @@ def cli_reason(result: dict) -> str:
     return (f"{code.group(1)}: " if code else "") + " ".join(reason.split(" (Status Code")[0].split())
 
 
+def swap_text(swap: dict, runs: str | None, asked: str | None) -> str:
+    """One swap's outcome: rejected, or the state it ended in and the version the flow runs."""
+
+    result = swap.get("result") or {}
+
+    if "error" in result:
+        return f"rejected ({cli_reason(result)})"
+
+    facts = swap.get("facts") or {}
+    state = " ".join(dict.fromkeys(s for s in (facts.get("state"), facts.get("detailed_state")) if s))
+    text = f"{state}, the flow runs {runs or 'a version this suite did not import'}"
+
+    # Reported healthy on another version: the stale version.
+    if runs != asked and facts.get("state") == "GOOD_HEALTH":
+        text += " (not the version asked for)"
+
+    return text
+
+
 def verdict(record: dict) -> str:
     if not record.get("live"):
         return "dry run"
@@ -1127,6 +1192,16 @@ def verdict(record: dict) -> str:
 
     for connection, counts in (record.get("tallies") or {}).items():
         counted += f"; {connection} {' -> '.join('?' if c is None else str(c) for c in counts)}"
+
+    # Each swap in turn, since the second's version is the question.
+    if record.get("then_waits"):
+        runs = record.get("then_runs") or {}
+        swaps = [f"{which} swap ({asked}): {swap_text(redeploy[which], runs.get(which), asked)}"
+                 for which, asked in (("first", record.get("fix")), ("second", record.get("then")),
+                                      ("resend", record.get("then")))
+                 if redeploy.get(which)]
+
+        return "; ".join(swaps + [counted])
 
     if record.get("then"):
         counted += f"; the flow runs {record.get('runs') or 'a version this suite did not import'}"

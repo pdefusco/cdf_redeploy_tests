@@ -122,6 +122,13 @@ def test_e9b_refused_fix_removes_the_queue_that_holds_the_batch():
     assert edge.TRIALS["E9b"].then == "E9-fix"
 
 
+def test_e12_is_e9b_with_restart_affected_swaps_that_wait_for_each_other():
+    e9b, e12 = edge.TRIALS["E9b"], edge.TRIALS["E12"]
+
+    assert (e12.fix, e12.then, e12.load, e12.strategy) == (e9b.fix, e9b.then, e9b.load, edge.ONLY)
+    assert e12.then_waits and not e9b.then_waits and e12.gap_seconds == 60
+
+
 def test_e1_has_a_full_queue_in_front_of_a_once_a_day_stage():
     assert connection("E1-load", "e1-full")["backPressureObjectThreshold"] == edge.THRESHOLD
     assert processor("E1-load", "E1 Broken")["schedulingPeriod"] == "1 day"
@@ -340,6 +347,35 @@ def test_the_verdict_names_a_second_swap_the_api_turned_away():
                                    "the flow runs E9-fix")
 
 
+REFUSED = {"state": "BAD_HEALTH", "detailed_state": "FAILED_TO_CHANGE_FLOW_VERSION"}
+APPLIED = {"state": "GOOD_HEALTH", "detailed_state": "GOOD_HEALTH"}
+
+
+def test_the_verdict_gives_each_swap_when_the_second_waits_for_the_first():
+    record = {"live": True, "n": 1000, "applied": False, "fix": "E9-refused", "then": "E9-fix", "then_waits": True,
+              "runs": "E9-refused", "after": [{"total": 1000}],
+              "then_runs": {"first": "load", "second": "E9-refused", "resend": "E9-fix"},
+              "redeploy": {"first": {"result": {}, "facts": REFUSED}, "second": {"result": {}, "facts": APPLIED},
+                           "resend": {"result": {}, "facts": APPLIED}}}
+
+    assert lab.verdict(record) == (
+        "first swap (E9-refused): BAD_HEALTH FAILED_TO_CHANGE_FLOW_VERSION, the flow runs load; "
+        "second swap (E9-fix): GOOD_HEALTH, the flow runs E9-refused (not the version asked for); "
+        "resend swap (E9-fix): GOOD_HEALTH, the flow runs E9-fix; preserved (1000/1000)")
+
+
+def test_the_verdict_gives_a_waiting_second_swap_that_was_rejected():
+    record = {"live": True, "n": 1000, "applied": False, "fix": "E9-refused", "then": "E9-fix", "then_waits": True,
+              "after": [{"total": 1000}], "then_runs": {"first": "load", "second": "load"},
+              "redeploy": {"first": {"result": {}, "facts": REFUSED},
+                           "second": {"result": {"error": "The CDP CLI returned an error.", "stderr": BUSY}}}}
+
+    assert lab.verdict(record) == (
+        "first swap (E9-refused): BAD_HEALTH FAILED_TO_CHANGE_FLOW_VERSION, the flow runs load; "
+        "second swap (E9-fix): rejected (409: Cannot change flow version at the moment. Current valid actions: "
+        "[VIEW_NIFI]); preserved (1000/1000)")
+
+
 def test_the_verdict_counts_again_after_the_scale_down():
     record = {"live": True, "n": 1000, "applied": True, "after": [{"total": 1000}],
               "scale_down": {"after": [{"total": 998}]}}
@@ -543,6 +579,94 @@ def test_a_race_sends_the_redeploy_before_the_batch(two_swaps, monkeypatch, impo
     assert record["fire"] == started + 12 * 60
     assert record["before"] == []
     assert record["verdict"] == "preserved (1000/1000)"
+
+
+def scripted_swaps(the_lab, monkeypatch, second_runs):
+    """
+    change_version on `the_lab`, answered as E12 would be: the refused fix
+    fails and the flow stays on the load version; the second swap ends on
+    `second_runs` ("error" for an API rejection); a resend applies.
+    """
+
+    sent = []
+
+    def change_version(version, strategy, wait_minutes=None, watch=None, **_):
+        sent.append((the_lab.now(), version, strategy))
+        the_lab.sleep(100)
+        swaps = [v for _, v, _ in sent if v in ("<E9-refused>", "<E9-fix>")]
+
+        if version == "<E9-refused>":
+            result, facts = {}, dict(REFUSED, flow_version_crn="<load>")
+        elif version == "<E9-fix>" and len(swaps) == 2 and second_runs == "error":
+            result, facts = {"error": "The CDP CLI returned an error.", "stderr": BUSY}, {"flow_version_crn": "<load>"}
+        elif version == "<E9-fix>" and len(swaps) == 2:
+            result, facts = {}, dict(APPLIED, flow_version_crn=second_runs)
+        else:
+            result, facts = {}, dict(APPLIED, flow_version_crn=version)
+
+        return {"result": result, "facts": facts, "started": sent[-1][0], "finished": the_lab.now()}
+
+    monkeypatch.setattr(the_lab, "change_version", change_version)
+
+    return sent
+
+
+def test_the_second_swap_waits_for_the_first_ones_outcome_and_the_gap(two_swaps, monkeypatch):
+    the_lab = two_swaps()
+    sent = scripted_swaps(the_lab, monkeypatch, "<E9-fix>")
+    outcome = the_lab.change_then("<E9-refused>", "<E9-fix>", ONLY, 60)
+    (first, a, s1), (second, b, s2) = sent
+
+    # The first took 100 s to fail; the second went out 60 s after that.
+    assert (a, b, s1, s2) == ("<E9-refused>", "<E9-fix>", ONLY, ONLY) and second - first == 160
+    assert "resend" not in outcome and outcome["facts"]["flow_version_crn"] == "<E9-fix>"
+
+
+@pytest.mark.parametrize("second_runs, resent", [("<E9-refused>", True), ("<load>", True), ("<E9-fix>", False),
+                                                 ("error", False)])
+def test_the_second_swap_is_sent_again_only_when_it_ends_on_another_version(two_swaps, monkeypatch,
+                                                                            second_runs, resent):
+    the_lab = two_swaps()
+    sent = scripted_swaps(the_lab, monkeypatch, second_runs)
+    outcome = the_lab.change_then("<E9-refused>", "<E9-fix>", ONLY, 60)
+
+    assert [v for _, v, _ in sent] == ["<E9-refused>", "<E9-fix>"] + (["<E9-fix>"] if resent else [])
+    assert ("resend" in outcome) == resent
+    assert outcome["finished"] == the_lab.now()
+
+
+def test_a_half_applied_second_swap_is_not_sent_again(two_swaps, monkeypatch):
+    the_lab = two_swaps()
+    sent = scripted_swaps(the_lab, monkeypatch, "<load>")
+    monkeypatch.setattr(the_lab, "flow_facts", lambda: {"valid_actions": ["RETRY_CHANGE_FLOW_VERSION"]})
+    outcome = the_lab.change_then("<E9-refused>", "<E9-fix>", ONLY, 60)
+
+    assert len(sent) == 2 and "resend" not in outcome
+
+
+def test_e12_records_the_version_after_each_swap_and_reads_the_one_that_runs_last(two_swaps, monkeypatch):
+    the_lab = two_swaps()
+    read = []
+
+    def import_version(path, variant, *a):
+        the_lab.state["versions"][f"<{variant}>"] = {"variant": variant}
+        return f"<{variant}>"
+
+    monkeypatch.setattr(the_lab, "import_version", import_version)
+    monkeypatch.setattr(the_lab, "ensure_kpis", lambda connections: None)
+    monkeypatch.setattr(the_lab, "evidence", lambda: {})
+    monkeypatch.setattr(the_lab, "running_connections", lambda facts: read.append(facts["flow_version_crn"]) or [])
+    monkeypatch.setattr(the_lab, "settle", lambda connections, since, minutes, until=None, empty=None:
+                        [{"total": 0 if until and until(0) else 1000, "connections": {}}])
+    scripted_swaps(the_lab, monkeypatch, "<E9-refused>")
+    record = lab.run_trial(the_lab, "E12", 1000, lead=12, settle=12)
+
+    assert record["then_runs"] == {"first": "load", "second": "E9-refused", "resend": "E9-fix"}
+    assert record["runs"] == "E9-refused" and not record["applied"]
+    assert read == ["<E9-fix>"]
+    assert record["verdict"].startswith("first swap (E9-refused): BAD_HEALTH FAILED_TO_CHANGE_FLOW_VERSION, "
+                                        "the flow runs load; second swap (E9-fix): GOOD_HEALTH, the flow runs "
+                                        "E9-refused (not the version asked for); resend swap (E9-fix)")
 
 
 @pytest.mark.parametrize("suite, skips", [(edge, True), (redeploy_basic, False)])

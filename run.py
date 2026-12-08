@@ -311,7 +311,10 @@ def command_report(args) -> int:
             if spec.wait_minutes:
                 how += f" (wait {spec.wait_minutes} min)"
 
-            if spec.then:
+            if spec.then and spec.then_waits:
+                how += f", then {spec.then} {spec.gap_seconds} s after the first's outcome"
+
+            elif spec.then:
                 how += f", then {spec.then} {spec.gap_seconds} s later"
 
             if spec.race_seconds is not None:

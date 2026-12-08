@@ -100,6 +100,20 @@ is lost or duplicated.
         with a 409: "Cannot change flow version ... at the moment. Current
         valid actions: [VIEW_NIFI]". Not queued: rejected, and never
         applied. The first applied in 70 s; all N kept.
+    E12 the stale version with the strategy a customer would use. Every
+        swap after a failed one (8 of 8: NiFi refusals, drain timeouts and
+        E3b's replace timeout) installed the failed version and reported it
+        complete, but each of those was the harness's STOP_AND_EMPTY_QUEUES
+        load swap. E12 sends E9b's refused fix, waits for CDF to log the
+        failure, and 60 s later sends E9-fix, both with ONLY_RESTART. If
+        CDF installs the refused version again, NiFi should refuse it
+        again (exp-staged still holds the batch), so the second swap
+        either applies E9-fix, fails the same way, or, if NiFi let it
+        through, loses exp-staged and its FlowFiles. If it does not end
+        on E9-fix, the harness sends it once more ("resend"); the verdict
+        gives each swap's state and the version the flow ran after it.
+        The next trial's load swap tells whether an ONLY_RESTART swap
+        that applied cleared the stale version.
 
     E8  a scale-up during the redeploy: the deployment is asked for 3 nodes
         and the swap sent 5 s later. The batch is made on the primary node
@@ -130,6 +144,11 @@ is lost or duplicated.
         e10-tagged, the C half with them (the verdict gives both queues,
         before and after). The fix makes B run, so the swap restarts only
         B: everything should then flow on to e10-held.
+        Seen live: before the swap e10-ab held 100, 110 had reached
+        e10-held and 790 waited in e10-tagged, so the full A->B queue
+        stopped the C branch too. The swap applied in 74 s and all 1000
+        reached e10-held. Its load swap first applied E3b's timed-out fix
+        (the stale version, four days after the failure).
 
     E11 a diamond that joins at a MergeContent. Each FlowFile from Source
         holds two lines; Split makes them two FlowFiles of one group
@@ -155,11 +174,10 @@ is lost or duplicated.
         once it runs again: e11-failed should stay 0.
 
 Each trial's record has the queue readings taken while CDF works
-(redeploy.during). Unverified, and shown by the first live run: the
-ListFile, PutFile, DebugFlow, RouteOnAttribute, SplitText and
-MergeContent property keys, ListenHTTP answering 503 under back
-pressure, /tmp being writable in the NiFi pod, and CDF accepting a
-second swap, or a swap during a scale, while it is busy.
+(redeploy.during). The ListFile, PutFile, DebugFlow and RouteOnAttribute
+property keys, ListenHTTP's 503s and a writable /tmp have worked live
+(E2-E5, E10); the SplitText and MergeContent keys are unverified until
+E11 runs.
 """
 
 from cdfx import config
@@ -248,6 +266,11 @@ TRIALS = {
                  "A swap NiFi refuses, then a valid one 5 s later: which version runs at the end? (Round 1: the "
                  "swap after a refusal applied the refused version.)",
                  then="E9-fix"),
+    "E12": Trial("change", ONLY, "E9-refused",
+                 "A swap NiFi refuses, then, once CDF has logged the failure, a valid one, both with "
+                 "ONLY_RESTART_AFFECTED_COMPONENTS: does the second install the version asked for, or the refused "
+                 "one (as every STOP_AND_EMPTY_QUEUES swap after a failure did)?",
+                 then="E9-fix", then_waits=True, gap_seconds=60),
     "E8": Trial("scale", ONLY, "E8-fix",
                 "Scale 1 -> 3 nodes, swap 5 s later, then back to 1 node: are FlowFiles on the new nodes kept "
                 "through the swap and through the scale-down?",
